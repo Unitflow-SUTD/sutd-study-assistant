@@ -1,10 +1,10 @@
 # 项目任务计划 / Project task plan
 
-日期：2026-10-14。任务进度将统一记录在 GitHub Issues。
+日期：2026-10-14。任务进度统一记录在 [GitHub Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues)。
 
 ## 当前状态
 
-本地任务定义已准备，远程仓库与 Issue 导入尚待完成。下表中的 Wn-nn 是规划 ID，不是 GitHub 编号。导入后将补充实际链接；本页不维护重复进度勾选框。
+八个 Milestones 与 29 项初始任务已创建。下表中的 Wn-nn 是规划 ID，任务标题链接指向实际 GitHub Issue；本页不维护重复进度勾选框。
 
 ## 关键决定与依赖
 
@@ -18,35 +18,35 @@
 
 | 阶段 | 规划 ID | 任务 | 依赖 |
 |---|---|---|---|
-| W1 | W1-01 | 记录导师反馈并确认第一版范围 | 无 |
-| W1 | W1-02 | 建立既有原型的脱敏迁移清单 | 无 |
-| W1 | W1-03 | 验证 AnythingLLM 核心 API 与分发路径 | W1-02 |
-| W1 | W1-04 | 验证云端聊天与本地 embedding 组合 | W1-03 |
-| W2 | W2-01 | 建立客户端课程选择入口 | W1-01, W1-03 |
-| W2 | W2-02 | 导入一个文本 PDF 并显示处理结果 | W1-03, W2-01 |
-| W2 | W2-03 | 针对已导入材料提问并显示引用 | W2-02, W1-04 |
-| W2 | W2-04 | 从引用打开本机原文 | W2-03 |
-| W3 | W3-01 | 隔离不同课程的材料与问答 | W2-03 |
-| W3 | W3-02 | 显示可追踪的材料索引状态 | W2-02 |
-| W3 | W3-03 | 迁入选课同步适配器 | W1-02, W3-01 |
-| W3 | W3-04 | 修正跨周同名附件的重复判断 | W3-03 |
-| W4 | W4-01 | 让同步材料自动进入可问答流程 | W3-02, W3-04, W2-04 |
-| W4 | W4-02 | 验证 PDF 引用的位置准确性 | W2-04, W3-02 |
-| W4 | W4-03 | 完善核心流程的失败提示与重试 | W4-01 |
-| W4 | W4-04 | 准备 11/11 中期演示与备份 | W4-01, W4-02 |
-| W5 | W5-01 | 整理中期反馈并重排后续任务 | W4-04 |
-| W5 | W5-02 | 明确证据不足与通用解释的回答模式 | W2-03, W5-01 |
-| W5 | W5-03 | 完成 BYOK 密钥的本机配置体验 | W1-04, W2-01 |
-| W6 | W6-01 | 确认小样本对照评价方案 | W5-01, W5-02 |
-| W6 | W6-02 | 记录模型与两种 RAG 流程的对照结果 | W6-01 |
-| W6 | W6-03 | 收集少量 MTD 学生的体验反馈 | W4-03, W5-03 |
-| W6 | W6-04 | 修复试用中影响最大的一个问题 | W6-03 |
-| W7 | W7-01 | 完成第二台 Windows 电脑的安装路径 | W5-03, W6-04, W1-03 |
-| W7 | W7-02 | 冻结发布候选并记录版本 | W7-01 |
-| W7 | W7-03 | 整理中英文技术汇报内容 | W6-02, W7-02 |
-| W7 | W7-04 | 彩排最终演示并准备失败备份 | W7-02, W7-03 |
-| W8 | W8-01 | 提交最终软件与交付清单 | W7-04 |
-| W8 | W8-02 | 记录最终反馈与后续候选任务 | W8-01 |
+| W1 | W1-01 | [#1 记录导师反馈并确认第一版范围](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/1) | 无 |
+| W1 | W1-02 | [#2 建立既有原型的脱敏迁移清单](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/2) | 无 |
+| W1 | W1-03 | [#3 验证 AnythingLLM 核心 API 与分发路径](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/3) | W1-02 |
+| W1 | W1-04 | [#4 验证云端聊天与本地 embedding 组合](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/4) | W1-03 |
+| W2 | W2-01 | [#5 建立客户端课程选择入口](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/5) | W1-01, W1-03 |
+| W2 | W2-02 | [#6 导入一个文本 PDF 并显示处理结果](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/6) | W1-03, W2-01 |
+| W2 | W2-03 | [#7 针对已导入材料提问并显示引用](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/7) | W2-02, W1-04 |
+| W2 | W2-04 | [#8 从引用打开本机原文](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/8) | W2-03 |
+| W3 | W3-01 | [#9 隔离不同课程的材料与问答](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/9) | W2-03 |
+| W3 | W3-02 | [#10 显示可追踪的材料索引状态](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/10) | W2-02 |
+| W3 | W3-03 | [#11 迁入选课同步适配器](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/11) | W1-02, W3-01 |
+| W3 | W3-04 | [#12 修正跨周同名附件的重复判断](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/12) | W3-03 |
+| W4 | W4-01 | [#13 让同步材料自动进入可问答流程](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/13) | W3-02, W3-04, W2-04 |
+| W4 | W4-02 | [#14 验证 PDF 引用的位置准确性](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/14) | W2-04, W3-02 |
+| W4 | W4-03 | [#15 完善核心流程的失败提示与重试](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/15) | W4-01 |
+| W4 | W4-04 | [#16 准备 11/11 中期演示与备份](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/16) | W4-01, W4-02 |
+| W5 | W5-01 | [#17 整理中期反馈并重排后续任务](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/17) | W4-04 |
+| W5 | W5-02 | [#18 明确证据不足与通用解释的回答模式](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/18) | W2-03, W5-01 |
+| W5 | W5-03 | [#19 完成 BYOK 密钥的本机配置体验](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/19) | W1-04, W2-01 |
+| W6 | W6-01 | [#20 确认小样本对照评价方案](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/20) | W5-01, W5-02 |
+| W6 | W6-02 | [#21 记录模型与两种 RAG 流程的对照结果](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/21) | W6-01 |
+| W6 | W6-03 | [#22 收集少量 MTD 学生的体验反馈](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/22) | W4-03, W5-03 |
+| W6 | W6-04 | [#23 修复试用中影响最大的一个问题](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/23) | W6-03 |
+| W7 | W7-01 | [#24 完成第二台 Windows 电脑的安装路径](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/24) | W5-03, W6-04, W1-03 |
+| W7 | W7-02 | [#25 冻结发布候选并记录版本](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/25) | W7-01 |
+| W7 | W7-03 | [#26 整理中英文技术汇报内容](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/26) | W6-02, W7-02 |
+| W7 | W7-04 | [#27 彩排最终演示并准备失败备份](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/27) | W7-02, W7-03 |
+| W8 | W8-01 | [#28 提交最终软件与交付清单](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/28) | W7-04 |
+| W8 | W8-02 | [#29 记录最终反馈与后续候选任务](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues/29) | W8-01 |
 
 ## 检查点
 

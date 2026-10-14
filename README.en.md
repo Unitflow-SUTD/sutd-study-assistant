@@ -1,6 +1,6 @@
 # Unitflow · SUTD Study Assistant
 
-[中文](README.md) · [Roadmap](docs/roadmap.md) · [Contribution guide](CONTRIBUTING.md) · [Architecture](docs/architecture.md)
+[中文](README.md) · [Milestones](https://github.com/Unitflow-SUTD/sutd-study-assistant/milestones) · [Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) · [Roadmap](docs/roadmap.md) · [Contribution guide](CONTRIBUTING.md)
 
 A Windows study client for SUTD students, starting with one ML course in the MTD programme. Students sync or import course materials, ask questions, inspect supporting citations, and open the original source.
 
@@ -22,6 +22,7 @@ Plugins, paid subscriptions, API resale, advanced scanned-document OCR and campu
 Use **Milestones** for W1–W8 delivery goals, **Issues** for tasks, **labels** for area/priority/status, and **pull requests** for reviewing changes. GitHub Issues are the authoritative task tracker. [`tasks/plan.md`](tasks/plan.md) records order, dependencies and checkpoints.
 
 Assignment suggestions are flexible. The team agrees ownership weekly. Each member should normally have at most two tasks in progress. Weekly reports include demonstrated progress, blockers, technical learning and next steps.
+The initial API budget for development and pilot use is approximately S$100; record actual spending weekly.
 
 ## Programme checkpoints
 

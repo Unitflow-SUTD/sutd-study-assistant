@@ -1,6 +1,6 @@
 # Unitflow · SUTD 学习助手
 
-[English](README.en.md) · [八周路线图](docs/roadmap.md) · [协作入门](CONTRIBUTING.md) · [架构概念](docs/architecture.md)
+[English](README.en.md) · [每周目标](https://github.com/Unitflow-SUTD/sutd-study-assistant/milestones) · [任务列表](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) · [协作入门](CONTRIBUTING.md) · [架构概念](docs/architecture.md)
 
 面向 SUTD 学生的 Windows 学习客户端，先服务 MTD 项目的一门 ML 课程。学生同步或导入课程材料后，可以提出问题、查看有出处的回答并打开原文。
 
@@ -29,6 +29,7 @@
 
 **任务进度以 GitHub Issues 为准。** [`tasks/plan.md`](tasks/plan.md) 只记录任务顺序、依赖和检查点。
 每位成员同时进行的任务建议不超过两项；任务分配由团队每周商量，不预设固定负责人。
+详细日期、阶段交付与缩减范围顺序见[八周路线图](docs/roadmap.md)。测试与试用的 API 总预算约为 S$100，实际花费逐周记录。
 
 ```mermaid
 flowchart LR
