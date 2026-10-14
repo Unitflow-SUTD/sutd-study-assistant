@@ -1,0 +1,53 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+*.pem
+*.key
+credentials*.json
+*cookies*.json
+*storage_state*.json
+auth.json
+
+# Student and runtime data
+/data/
+/state/
+/storage/
+/course-materials/
+/Class File/
+/downloads/
+/models/
+/vectors/
+/logs/
+/evaluation/private/
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.gguf
+*.safetensors
+
+# Dependencies and build products
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+build/
+out/
+coverage/
+.cache/
+.local/
+_build/
+
+# Local editor and OS files
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
+~$*

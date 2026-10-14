@@ -1,0 +1,67 @@
+# Unitflow · SUTD 学习助手
+
+[English](README.en.md) · [八周路线图](docs/roadmap.md) · [协作入门](CONTRIBUTING.md) · [架构概念](docs/architecture.md)
+
+面向 SUTD 学生的 Windows 学习客户端，先服务 MTD 项目的一门 ML 课程。学生同步或导入课程材料后，可以提出问题、查看有出处的回答并打开原文。
+
+**当前阶段：方案与项目管理初始化。软件尚未在本仓库实现。** 技术选型与排期将在导师反馈和第一周可行性验证后更新。
+
+## 第一版交付
+
+- Windows 独立客户端，统一完成课程选择、材料导入、问答与来源查看。
+- 复用 AnythingLLM 开源核心，通过本地服务提供检索增强问答（RAG）；集成与打包方式先做验证。
+- 用户自行配置模型 API，DeepSeek 为默认候选；本地聊天模型为后续可选能力。
+- 复用已有 eDimension 同步原型，保留手动导入作为可交付路径。
+- 材料证据不足时明确提示；通用解释需要单独标注。
+- 交付可安装软件、演示、架构说明与实际评估记录。
+
+插件、付费订阅、API 转售、复杂扫描件 OCR 和全校课程覆盖留待后续讨论。
+
+## 项目管理
+
+| GitHub 功能 | 我们怎么用 |
+|---|---|
+| Milestone | 每个开发阶段的目标和截止时间，共 W1–W8 |
+| Issue | 一个可验收的任务，包含完成条件、依赖和交付证据 |
+| Label | 任务领域、优先级和进行状态 |
+| Pull request | 请求队友审阅一次具体修改 |
+| `docs/weekly/` | 每周汇报：完成、阻塞、学习内容和下周计划 |
+
+**任务进度以 GitHub Issues 为准。** [`tasks/plan.md`](tasks/plan.md) 只记录任务顺序、依赖和检查点。
+每位成员同时进行的任务建议不超过两项；任务分配由团队每周商量，不预设固定负责人。
+
+```mermaid
+flowchart LR
+    A[周会确定本周目标] --> B[从 Milestone 领取 Issue]
+    B --> C[建立短期任务分支]
+    C --> D[完成一个可演示的小改动]
+    D --> E[提交 PR 与证据]
+    E --> F[队友审阅后合并]
+    F --> G[关闭 Issue 并更新周报]
+    G --> A
+```
+
+## 重要日期
+
+- 2026-10-14：Kickoff / 导师交流，确认范围。
+- 2026-11-11：中期展示，演示可用的核心学习流程。
+- 2026-12-02：最终交付软件与汇报。
+
+主办方称项目为八周计划，但从 10 月 14 日到 12 月 2 日只有七周间隔。这里按八次周三活动设置 W1–W8；W8 是最终交付节点，开发与稳定性工作安排在 W7 结束前。详见[排期说明](docs/roadmap.md)。
+
+## 文档导航
+
+- [中文版完整初稿](docs/proposals/SUTD学习助手项目思路与架构_中文版_v0.1.docx)
+- [English concept and architecture](docs/proposals/SUTD_Study_Assistant_Concept_and_Architecture_EN_v0.1.docx)
+- [导师会议模板](docs/meetings/template.md)
+- [周报模板](docs/weekly/template.md)
+- [技术学习与汇报清单](docs/learning.md)
+- [初始任务定义](.github/planning/README.md)
+
+## 数据边界
+
+仓库只保存代码、配置示例和可分享的文档。课程课件、学生作业、登录 Cookie、浏览器配置、模型权重、向量库和真实 API 密钥保存在各自电脑的私有目录。已有原型将在脱敏审查后逐步迁入。
+
+## 当前待确认
+
+AnythingLLM 核心的独立分发方式、Windows 安装体验、云端 API 与本地 embedding 的组合，以及导师对评价指标的要求。所有指标目前都是候选目标，不能作为实测成绩引用。
