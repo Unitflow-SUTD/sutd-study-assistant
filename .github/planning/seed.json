@@ -1,0 +1,801 @@
+{
+  "schema_version": 1,
+  "organization": "Unitflow-SUTD",
+  "repository": "sutd-study-assistant",
+  "visibility": "private",
+  "status": "draft-not-imported",
+  "timezone": "Asia/Singapore",
+  "milestones": [
+    {
+      "key": "W1",
+      "title": "W1 · 范围与可行性 / Scope & feasibility",
+      "due_date": "2026-10-20",
+      "description": "确认导师反馈、原型迁移边界、AnythingLLM 核心 API 与云端聊天/本地 embedding 可行性。"
+    },
+    {
+      "key": "W2",
+      "title": "W2 · 最小学习流程 / First learning flow",
+      "due_date": "2026-10-27",
+      "description": "用自制的可分享材料走通导入、提问、回答与来源查看。"
+    },
+    {
+      "key": "W3",
+      "title": "W3 · 课程材料管理 / Course materials",
+      "due_date": "2026-11-03",
+      "description": "课程隔离、索引状态、选课同步与重复下载处理。"
+    },
+    {
+      "key": "W4",
+      "title": "W4 · 学生核心体验 / Student workflow",
+      "due_date": "2026-11-10",
+      "description": "准备 11/11 中期展示：同步或导入到有来源问答的完整流程。"
+    },
+    {
+      "key": "W5",
+      "title": "W5 · 中期反馈与可靠性 / Feedback & reliability",
+      "due_date": "2026-11-17",
+      "description": "处理 11/11 导师反馈，明确证据不足，完善密钥配置。"
+    },
+    {
+      "key": "W6",
+      "title": "W6 · 用户试用与评估 / Pilot & evaluation",
+      "due_date": "2026-11-24",
+      "description": "按团队认可的方法记录小样本对照、用户体验与实际花费。"
+    },
+    {
+      "key": "W7",
+      "title": "W7 · 发布候选与汇报 / Release candidate",
+      "due_date": "2026-12-01",
+      "description": "完成安装交付验证、发布候选、双语技术汇报与彩排。"
+    },
+    {
+      "key": "W8",
+      "title": "W8 · 最终交付 / Final handover",
+      "due_date": "2026-12-02",
+      "description": "最终交付当天：软件、文档、演示和已知限制；不安排新增功能。"
+    }
+  ],
+  "labels": [
+    {
+      "name": "priority:P0",
+      "color": "B60205",
+      "description": "核心交付或阻塞事项 / Critical"
+    },
+    {
+      "name": "priority:P1",
+      "color": "D93F0B",
+      "description": "重要计划任务 / Important"
+    },
+    {
+      "name": "type:task",
+      "color": "1D76DB",
+      "description": "实现或整理任务 / Task"
+    },
+    {
+      "name": "type:spike",
+      "color": "5319E7",
+      "description": "限时可行性研究 / Feasibility"
+    },
+    {
+      "name": "type:bug",
+      "color": "D73A4A",
+      "description": "可复现问题 / Bug"
+    },
+    {
+      "name": "area:desktop",
+      "color": "0E8A16",
+      "description": "Windows 客户端 / Desktop"
+    },
+    {
+      "name": "area:sync",
+      "color": "006B75",
+      "description": "课程同步和文件导入 / Sync"
+    },
+    {
+      "name": "area:rag",
+      "color": "7057FF",
+      "description": "解析、索引、问答和引用 / RAG"
+    },
+    {
+      "name": "area:evaluation",
+      "color": "FBCA04",
+      "description": "评价和用户体验 / Evaluation"
+    },
+    {
+      "name": "area:docs",
+      "color": "0075CA",
+      "description": "文档、学习和汇报 / Documentation"
+    },
+    {
+      "name": "status:in-progress",
+      "color": "0052CC",
+      "description": "已开始 / In progress"
+    },
+    {
+      "name": "status:blocked",
+      "color": "E4E669",
+      "description": "有明确阻塞 / Blocked"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "W1-01",
+      "title": "[W1-01] 记录导师反馈并确认第一版范围",
+      "milestone": "W1",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:docs"
+      ],
+      "description": "把 10/14 交流的实际反馈写入会议纪要，确认一门 ML 课程的用户流程和交付要求。",
+      "acceptance": [
+        "记录导师原意与待确认问题。",
+        "确认核心流程与延期范围，更新 roadmap。",
+        "列明 11/11 与 12/02 的演示要求；未获答复项保留待确认。"
+      ],
+      "verification": "三人阅读会议纪要，逐条指出哪些是已确认要求、哪些是团队建议。",
+      "dependencies": [],
+      "likely_paths": "docs/meetings/2026-10-14.md; docs/roadmap.md",
+      "estimated_effort": "2–4h",
+      "suggested_collaboration": "发起人整理，另外两人补充"
+    },
+    {
+      "id": "W1-02",
+      "title": "[W1-02] 建立既有原型的脱敏迁移清单",
+      "milestone": "W1",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:sync"
+      ],
+      "description": "只读审查原型中的代码、依赖、个人路径、凭据与课程数据，制定逐步迁移清单。",
+      "acceptance": [
+        "区分可迁入代码、需改造配置与禁止入库的运行数据。",
+        "列出真实密钥的移除位置与配置示例方案，不记录密钥值。",
+        "列出运行入口和依赖版本，记录尚未验证的行为。"
+      ],
+      "verification": "检查清单和预定文件列表；用不输出命中内容的方式检查凭据。",
+      "dependencies": [],
+      "likely_paths": "docs/migration-inventory.md; .gitignore",
+      "estimated_effort": "2–4h",
+      "suggested_collaboration": "有开发经验的队友与发起人结对"
+    },
+    {
+      "id": "W1-03",
+      "title": "[W1-03] 验证 AnythingLLM 核心 API 与分发路径",
+      "milestone": "W1",
+      "labels": [
+        "priority:P0",
+        "type:spike",
+        "area:rag"
+      ],
+      "description": "限时调查开源核心的启动方式、API、许可和 Windows 分发依赖，记录实际请求证据。",
+      "acceptance": [
+        "确认上传、索引状态、工作区问答和引用字段的公开接口。",
+        "记录可独立启动的核心版本、进程和所需依赖。",
+        "给出首选与备选分发方案，明确授权与打包待解项。"
+      ],
+      "verification": "用自制短文记录一次上传到引用回答的 API 交互；对照官方文档。",
+      "dependencies": [
+        "W1-02"
+      ],
+      "likely_paths": "docs/decisions/engine-feasibility.md; experiments/engine/",
+      "estimated_effort": "4–6h",
+      "suggested_collaboration": "有开发经验的队友主导，发起人复述数据流"
+    },
+    {
+      "id": "W1-04",
+      "title": "[W1-04] 验证云端聊天与本地 embedding 组合",
+      "milestone": "W1",
+      "labels": [
+        "priority:P0",
+        "type:spike",
+        "area:rag"
+      ],
+      "description": "区分聊天模型和 embedding 依赖，验证 BYOK API 与本地检索能否组合；本地聊天作为后续可选项。",
+      "acceptance": [
+        "记录具体提供商、模型版本和 API 兼容结果。",
+        "记录 embedding 运行依赖及无本地聊天模型时的工作流程。",
+        "记录一次请求的花费依据及超时/无效密钥的用户提示要求。"
+      ],
+      "verification": "用自制短文演示云端问答；只保存脱敏配置和结果摘要。",
+      "dependencies": [
+        "W1-03"
+      ],
+      "likely_paths": "docs/decisions/model-feasibility.md; experiments/model/",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "发起人与一名队友结对"
+    },
+    {
+      "id": "W2-01",
+      "title": "[W2-01] 建立客户端课程选择入口",
+      "milestone": "W2",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:desktop"
+      ],
+      "description": "根据 W1 决定搭建最小客户端，能够选择试点课程并显示服务连接状态。",
+      "acceptance": [
+        "客户端有可启动的开发入口和简明说明。",
+        "能够选择一个试点课程并保留当前选择。",
+        "服务未运行时有可理解的状态提示。"
+      ],
+      "verification": "由另一位队友按说明启动，演示课程选择和服务不可用状态。",
+      "dependencies": [
+        "W1-01",
+        "W1-03"
+      ],
+      "likely_paths": "apps/desktop/（至多一个界面与适配器，约 3–5 个文件）",
+      "estimated_effort": "4–6h",
+      "suggested_collaboration": "发起人实现，一名队友跟做"
+    },
+    {
+      "id": "W2-02",
+      "title": "[W2-02] 导入一个文本 PDF 并显示处理结果",
+      "milestone": "W2",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:sync"
+      ],
+      "description": "实现第一条可用导入路径，把自制的文本 PDF 加入当前课程工作区。",
+      "acceptance": [
+        "可以选择并导入一个文本 PDF。",
+        "UI 显示实际 API 确认的处理结果，无法确认时显示未知。",
+        "失败能看到原因并重新操作。"
+      ],
+      "verification": "导入自制短 PDF，记录成功及不支持文件的反馈。",
+      "dependencies": [
+        "W1-03",
+        "W2-01"
+      ],
+      "likely_paths": "apps/desktop/import/; services/engine-adapter/（约 3–5 个文件）",
+      "estimated_effort": "4–6h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W2-03",
+      "title": "[W2-03] 针对已导入材料提问并显示引用",
+      "milestone": "W2",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:rag"
+      ],
+      "description": "在客户端中走通限定课程的问答，请求结果包含可读的来源信息。",
+      "acceptance": [
+        "问题限定到已选择课程的工作区。",
+        "显示回答及 API 实际提供的来源信息。",
+        "没有来源时明确说明，不能生成虚构页码。"
+      ],
+      "verification": "对自制材料问三个已知答案的问题，查看回答和引用是否对应。",
+      "dependencies": [
+        "W2-02",
+        "W1-04"
+      ],
+      "likely_paths": "apps/desktop/chat/; services/engine-adapter/（约 3–5 个文件）",
+      "estimated_effort": "4–6h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W2-04",
+      "title": "[W2-04] 从引用打开本机原文",
+      "milestone": "W2",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:desktop"
+      ],
+      "description": "建立来源元数据到本机文档的映射，提供可用的来源打开操作。",
+      "acceptance": [
+        "引用能打开已导入的本机文档。",
+        "文件缺失或位置未知时有明确反馈。",
+        "限制可打开的位置，避免模型生成的任意路径或命令被执行。"
+      ],
+      "verification": "打开有效引用，再移动自制文件验证缺失反馈；检查路径处理。",
+      "dependencies": [
+        "W2-03"
+      ],
+      "likely_paths": "apps/desktop/sources/; services/source-map/（约 2–4 个文件）",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W3-01",
+      "title": "[W3-01] 隔离不同课程的材料与问答",
+      "milestone": "W3",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:rag"
+      ],
+      "description": "明确课程到工作区的映射，切换课程时避免把上一门课的资料带入问答。",
+      "acceptance": [
+        "两门模拟课程有独立文档映射。",
+        "切换后只检索当前课程。",
+        "材料与聊天界面显示当前课程。"
+      ],
+      "verification": "使用两份内容不同的自制材料切换课程，查看检索与引用。",
+      "dependencies": [
+        "W2-03"
+      ],
+      "likely_paths": "services/course-map/; apps/desktop/course/（约 3–5 个文件）",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W3-02",
+      "title": "[W3-02] 显示可追踪的材料索引状态",
+      "milestone": "W3",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:rag"
+      ],
+      "description": "把下载、解析、索引各阶段映射成学生能理解的状态，优先使用公开 API。",
+      "acceptance": [
+        "分别显示处理中、可问答、失败或未知。",
+        "可问答状态有真实接口证据。",
+        "记录文件到引擎文档 ID 的对应关系。"
+      ],
+      "verification": "查看成功与失败材料的状态转换，保存脱敏记录。",
+      "dependencies": [
+        "W2-02"
+      ],
+      "likely_paths": "services/document-status/; apps/desktop/materials/（约 3–5 个文件）",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W3-03",
+      "title": "[W3-03] 迁入选课同步适配器",
+      "milestone": "W3",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:sync"
+      ],
+      "description": "按迁移清单引入可分享代码，学生通过交互登录和 MFA 同步指定课程材料。",
+      "acceptance": [
+        "只迁入审查过的代码与配置示例。",
+        "能显式选择同步课程，不默认全量下载。",
+        "登录状态留在私有目录，失败时可重新登录。"
+      ],
+      "verification": "在本人获授权课程上记录一次手动触发流程；日志不含课程原文或 Cookie。",
+      "dependencies": [
+        "W1-02",
+        "W3-01"
+      ],
+      "likely_paths": "services/sync/（迁入批次先拆成小 PR）",
+      "estimated_effort": "4–6h",
+      "suggested_collaboration": "有开发经验的队友与初学队友结对"
+    },
+    {
+      "id": "W3-04",
+      "title": "[W3-04] 修正跨周同名附件的重复判断",
+      "milestone": "W3",
+      "labels": [
+        "priority:P0",
+        "type:bug",
+        "area:sync"
+      ],
+      "description": "处理既有原型按标题/文件名去重可能漏掉不同周附件的问题，明确稳定标识。",
+      "acceptance": [
+        "不同周同名但不同附件不会互相覆盖或被误跳过。",
+        "重复运行同一附件不产生不必要副本。",
+        "说明下载身份、内容变化和本地文件名的关系。"
+      ],
+      "verification": "用模拟附件列表记录两个同名附件及重复同步的实际结果。",
+      "dependencies": [
+        "W3-03"
+      ],
+      "likely_paths": "services/sync/去重逻辑; docs/decisions/sync-identity.md",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W4-01",
+      "title": "[W4-01] 让同步材料自动进入可问答流程",
+      "milestone": "W4",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:sync"
+      ],
+      "description": "连接同步输出与导入适配器，保持来源映射并显示索引状态。",
+      "acceptance": [
+        "同步完成后能进入解析/索引队列。",
+        "已处理且未变化的材料不会重复导入。",
+        "能对该材料提问并打开来源。"
+      ],
+      "verification": "记录一次同步到引用打开的完整操作和第二次同步结果。",
+      "dependencies": [
+        "W3-02",
+        "W3-04",
+        "W2-04"
+      ],
+      "likely_paths": "services/sync-bridge/; apps/desktop/materials/（约 3–5 个文件）",
+      "estimated_effort": "4–6h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W4-02",
+      "title": "[W4-02] 验证 PDF 引用的位置准确性",
+      "milestone": "W4",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:rag"
+      ],
+      "description": "对照原文核对来源位置；优先支持可可靠映射的文本 PDF。",
+      "acceptance": [
+        "为自制多页 PDF 记录片段到页码的依据。",
+        "确认的位置可用于来源定位或清楚显示。",
+        "无法确认的位置使用文档级来源并说明限制。"
+      ],
+      "verification": "人工核对至少五条跨页引用，记录正确条数/总条数和失败原因。",
+      "dependencies": [
+        "W2-04",
+        "W3-02"
+      ],
+      "likely_paths": "services/source-map/; docs/evaluation/citation-check.md",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W4-03",
+      "title": "[W4-03] 完善核心流程的失败提示与重试",
+      "milestone": "W4",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:desktop"
+      ],
+      "description": "覆盖同步过期、文件导入失败、API 不可用等已知失败，把下一步操作给学生。",
+      "acceptance": [
+        "对三类核心失败显示具体原因与下一步。",
+        "可安全重试，不重复提交已完成的阶段。",
+        "错误摘要不泄露密钥和课程内容。"
+      ],
+      "verification": "演示三个失败场景与恢复路径，记录未解决的限制。",
+      "dependencies": [
+        "W4-01"
+      ],
+      "likely_paths": "apps/desktop/status/; services/error-mapping/（约 3–5 个文件）",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W4-04",
+      "title": "[W4-04] 准备 11/11 中期演示与备份",
+      "milestone": "W4",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:docs"
+      ],
+      "description": "用一个完整学生场景演示现有功能，明确仍未完成部分，准备录屏备份。",
+      "acceptance": [
+        "有三分钟左右的学生流程演示脚本。",
+        "记录实际可演示版本、已知限制与下一阶段目标。",
+        "保存不含私有材料的备用演示记录。"
+      ],
+      "verification": "三人轮流讲解一次；检查演示材料是否可以分享。",
+      "dependencies": [
+        "W4-01",
+        "W4-02"
+      ],
+      "likely_paths": "docs/demo/midpoint.md; docs/weekly/W4.md",
+      "estimated_effort": "2–4h",
+      "suggested_collaboration": "三人共同准备，初学队友尝试主讲"
+    },
+    {
+      "id": "W5-01",
+      "title": "[W5-01] 整理中期反馈并重排后续任务",
+      "milestone": "W5",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:docs"
+      ],
+      "description": "记录 11/11 反馈，按最终交付时间重新确认范围，避免把新增建议全部纳入。",
+      "acceptance": [
+        "反馈有来源与实际记录。",
+        "确定本期必做、候选和延期事项。",
+        "更新后期 Milestones 与依赖，保留调整原因。"
+      ],
+      "verification": "团队对照中期演示和交付要求审阅变更。",
+      "dependencies": [
+        "W4-04"
+      ],
+      "likely_paths": "docs/meetings/2026-11-11.md; docs/roadmap.md",
+      "estimated_effort": "2–3h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W5-02",
+      "title": "[W5-02] 明确证据不足与通用解释的回答模式",
+      "milestone": "W5",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:rag"
+      ],
+      "description": "默认以课程证据回答，材料不支持时提示限制；可选通用解释使用明确标识。",
+      "acceptance": [
+        "缺少相关材料时不会假装有课程依据。",
+        "通用解释与课程证据回答在界面可区分。",
+        "记录提示规则的能力边界，不能只用检索分数保证事实正确。"
+      ],
+      "verification": "用五个材料未覆盖的问题检查提示和来源表现。",
+      "dependencies": [
+        "W2-03",
+        "W5-01"
+      ],
+      "likely_paths": "services/answer-policy/; apps/desktop/chat/（约 3–5 个文件）",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W5-03",
+      "title": "[W5-03] 完成 BYOK 密钥的本机配置体验",
+      "milestone": "W5",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:desktop"
+      ],
+      "description": "提供添加、更新和验证 API 配置的体验，选择并记录可靠的本机凭据保存方案。",
+      "acceptance": [
+        "API 密钥不存入源码、前端日志或普通项目配置。",
+        "配置失败能区分无效密钥、网络和服务异常。",
+        "用户能更换或移除自己的配置。"
+      ],
+      "verification": "检查保存位置和日志；演示配置、失败及清除流程，不记录密钥。",
+      "dependencies": [
+        "W1-04",
+        "W2-01"
+      ],
+      "likely_paths": "apps/desktop/settings/; services/credentials/（约 3–5 个文件）",
+      "estimated_effort": "4–6h",
+      "suggested_collaboration": "有开发经验的队友与发起人结对"
+    },
+    {
+      "id": "W6-01",
+      "title": "[W6-01] 确认小样本对照评价方案",
+      "milestone": "W6",
+      "labels": [
+        "priority:P1",
+        "type:task",
+        "area:evaluation"
+      ],
+      "description": "把设计文档中的候选评价与导师要求对齐，独立制作参考答案，不把答案加入检索材料。",
+      "acceptance": [
+        "确认问题集、评分标准、材料范围和固定模型设置。",
+        "参考答案独立核对，记录来源与权限。",
+        "指标区分答案、引用、证据不足与操作体验。"
+      ],
+      "verification": "团队先共同评分少量样例，解决评分分歧；记录方案版本。",
+      "dependencies": [
+        "W5-01",
+        "W5-02"
+      ],
+      "likely_paths": "docs/evaluation/protocol.md; evaluation/可分享样例",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "初学队友整理，两人核对"
+    },
+    {
+      "id": "W6-02",
+      "title": "[W6-02] 记录模型与两种 RAG 流程的对照结果",
+      "milestone": "W6",
+      "labels": [
+        "priority:P1",
+        "type:task",
+        "area:evaluation"
+      ],
+      "description": "按确认方案比较 A 模型直接问答、B 原版 AnythingLLM、C 自己客户端，固定可比条件。",
+      "acceptance": [
+        "记录模型版本、设置、材料与问题集，区分未能固定的条件。",
+        "结果报告分子、分母、评分分歧和小样本局限。",
+        "单独记录操作步骤、耗时和费用；相同引擎不预设 C 准确率更高。"
+      ],
+      "verification": "按协议完成一次记录，另一成员复核部分答案与全部统计。",
+      "dependencies": [
+        "W6-01"
+      ],
+      "likely_paths": "docs/evaluation/results.md; evaluation/脱敏结果",
+      "estimated_effort": "4–6h",
+      "suggested_collaboration": "两人执行，一人复核"
+    },
+    {
+      "id": "W6-03",
+      "title": "[W6-03] 收集少量 MTD 学生的体验反馈",
+      "milestone": "W6",
+      "labels": [
+        "priority:P1",
+        "type:task",
+        "area:evaluation"
+      ],
+      "description": "在参与者同意后观察核心流程，记录匿名问题与完成情况；邀请方式由团队另行决定。",
+      "acceptance": [
+        "记录参与人数、实际流程和使用条件。",
+        "区分体验问题与回答正确性问题。",
+        "匿名整理问题优先级，不收集不必要的学生数据。"
+      ],
+      "verification": "用自制或获授权材料观察 3–5 名学生；不足人数如实记录。",
+      "dependencies": [
+        "W4-03",
+        "W5-03"
+      ],
+      "likely_paths": "docs/evaluation/pilot-notes.md",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W6-04",
+      "title": "[W6-04] 修复试用中影响最大的一个问题",
+      "milestone": "W6",
+      "labels": [
+        "priority:P0",
+        "type:bug",
+        "area:desktop"
+      ],
+      "description": "根据试用反馈选择单个问题修复；若有多个问题，分别建立新的 Issue。",
+      "acceptance": [
+        "明确一个可复现的问题和影响。",
+        "修复后同样操作得到预期结果。",
+        "更新受影响的使用说明或限制。"
+      ],
+      "verification": "由反馈记录复现问题，再记录修复后的相同步骤。",
+      "dependencies": [
+        "W6-03"
+      ],
+      "likely_paths": "由所选问题确定，先限定约 1–5 个文件",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W7-01",
+      "title": "[W7-01] 完成第二台 Windows 电脑的安装路径",
+      "milestone": "W7",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:desktop"
+      ],
+      "description": "按已确认分发方案准备安装包和所需依赖，用另一台电脑检查实际安装体验。",
+      "acceptance": [
+        "能按说明完成安装、配置 API 和启动。",
+        "核心导入到来源问答流程在第二台电脑可用。",
+        "记录依赖、空间、启动时间、卸载方式与已知限制。"
+      ],
+      "verification": "在队友电脑记录完整安装和核心操作；失败有解决方案或明确限制。",
+      "dependencies": [
+        "W5-03",
+        "W6-04",
+        "W1-03"
+      ],
+      "likely_paths": "packaging/; docs/user-guide.md（分批小 PR）",
+      "estimated_effort": "4–6h",
+      "suggested_collaboration": "有开发经验的队友与另一名队友结对"
+    },
+    {
+      "id": "W7-02",
+      "title": "[W7-02] 冻结发布候选并记录版本",
+      "milestone": "W7",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:desktop"
+      ],
+      "description": "选择实际可交付的提交作为发布候选，说明内容、依赖和剩余限制。",
+      "acceptance": [
+        "发布候选对应明确提交和版本标识。",
+        "发布说明列出已实现功能和未解决问题。",
+        "能找到对应安装文件与使用说明。"
+      ],
+      "verification": "队友核对版本、安装文件、提交和发布说明的对应关系。",
+      "dependencies": [
+        "W7-01"
+      ],
+      "likely_paths": "CHANGELOG.md; docs/releases/rc.md",
+      "estimated_effort": "2–3h",
+      "suggested_collaboration": "团队协商，可结对轮换"
+    },
+    {
+      "id": "W7-03",
+      "title": "[W7-03] 整理中英文技术汇报内容",
+      "milestone": "W7",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:docs"
+      ],
+      "description": "用项目实际实现讲清用户问题、架构、复用边界、评价结果、个人学习与限制。",
+      "acceptance": [
+        "中英文要点包含实际架构与数据流。",
+        "评价区分目标、已测结果与未测能力。",
+        "三人各能解释一项实现和一项取舍。"
+      ],
+      "verification": "互相提问：为什么用 RAG、embedding 在哪里、资料发给谁、贡献在哪里。",
+      "dependencies": [
+        "W6-02",
+        "W7-02"
+      ],
+      "likely_paths": "docs/demo/final-presentation.md; 可分享的汇报附件",
+      "estimated_effort": "3–5h",
+      "suggested_collaboration": "三人共同编写与讲解"
+    },
+    {
+      "id": "W7-04",
+      "title": "[W7-04] 彩排最终演示并准备失败备份",
+      "milestone": "W7",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:docs"
+      ],
+      "description": "按最终时长彩排，验证网络不可用或服务失败时的说明与备用录屏。",
+      "acceptance": [
+        "记录演示版本、时间和角色安排。",
+        "有可分享的自制演示材料与备用录屏。",
+        "实际彩排后记录一个改进清单并处理关键问题。"
+      ],
+      "verification": "完整走一遍演示，模拟网络失败，再使用备份。",
+      "dependencies": [
+        "W7-02",
+        "W7-03"
+      ],
+      "likely_paths": "docs/demo/final-script.md; docs/weekly/W7.md",
+      "estimated_effort": "2–4h",
+      "suggested_collaboration": "三人共同彩排"
+    },
+    {
+      "id": "W8-01",
+      "title": "[W8-01] 提交最终软件与交付清单",
+      "milestone": "W8",
+      "labels": [
+        "priority:P0",
+        "type:task",
+        "area:desktop"
+      ],
+      "description": "在 12/02 交付准备好的版本、安装说明、演示材料与已知限制。",
+      "acceptance": [
+        "软件版本、下载位置与对应提交一致。",
+        "交付清单包含使用说明、架构与评价记录。",
+        "记录实际交付时间与剩余限制。"
+      ],
+      "verification": "逐项打开交付链接并核对文件版本；只交付已准备好的版本。",
+      "dependencies": [
+        "W7-04"
+      ],
+      "likely_paths": "docs/releases/final-handover.md",
+      "estimated_effort": "1–2h",
+      "suggested_collaboration": "三人核对"
+    },
+    {
+      "id": "W8-02",
+      "title": "[W8-02] 记录最终反馈与后续候选任务",
+      "milestone": "W8",
+      "labels": [
+        "priority:P1",
+        "type:task",
+        "area:docs"
+      ],
+      "description": "完成最终展示后记录反馈与学习总结，把后续想法放入未来候选列表。",
+      "acceptance": [
+        "记录实际反馈和三人的学习总结。",
+        "将延期想法区分为未来候选，不混入当前交付。",
+        "关闭已验收任务，未完成任务如实保留。"
+      ],
+      "verification": "团队复盘并核对 Issues 与实际交付的差异。",
+      "dependencies": [
+        "W8-01"
+      ],
+      "likely_paths": "docs/weekly/W8.md; docs/future.md",
+      "estimated_effort": "1–2h",
+      "suggested_collaboration": "三人共同复盘"
+    }
+  ]
+}
