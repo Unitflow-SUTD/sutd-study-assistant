@@ -2,9 +2,9 @@
 
 [English](README.en.md) · [每周目标](https://github.com/Unitflow-SUTD/sutd-study-assistant/milestones) · [任务列表](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) · [协作入门](CONTRIBUTING.md) · [架构概念](docs/architecture.md)
 
-面向 SUTD 学生的 Windows 学习客户端，先服务 MTD 项目的一门 ML 课程。学生同步或导入课程材料后，可以提出问题、查看有出处的回答并打开原文。
+面向 SUTD 学生的 Windows 学习应用，先以 MTD 项目的一门 ML 课程验证需求。核心是 eDimension 文件自动下载分类，以及根据课程资料和个人文档提供预习、课后巩固、作业引导与考前复习。
 
-**当前阶段：方案与项目管理初始化。软件尚未在本仓库实现。** 技术选型与排期将在导师反馈和第一周可行性验证后更新。
+**当前阶段：完整产品需求审阅。软件尚未在本仓库实现。** 请先阅读[中文需求草稿](docs/requirements/PRD.zh-CN.md)或[English requirements](docs/requirements/PRD.en.md)。需求确认后再完善技术文档；下方初始交付设想、既有架构与任务排期需据此对齐。
 
 ## 第一版交付
 
@@ -52,6 +52,8 @@ flowchart LR
 
 ## 文档导航
 
+- [完整产品需求 中英文 Word 与 Markdown](docs/requirements/README.md)
+- [产品功能地图](CAPABILITY-MAP.md)
 - [中文版完整初稿](docs/proposals/SUTD学习助手项目思路与架构_中文版_v0.1.docx)
 - [English concept and architecture](docs/proposals/SUTD_Study_Assistant_Concept_and_Architecture_EN_v0.1.docx)
 - [导师会议模板](docs/meetings/template.md)

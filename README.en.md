@@ -2,9 +2,9 @@
 
 [中文](README.md) · [Milestones](https://github.com/Unitflow-SUTD/sutd-study-assistant/milestones) · [Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) · [Roadmap](docs/roadmap.md) · [Contribution guide](CONTRIBUTING.md)
 
-A Windows study client for SUTD students, starting with one ML course in the MTD programme. Students sync or import course materials, ask questions, inspect supporting citations, and open the original source.
+A Windows study application for SUTD students, initially validating requirements with one ML course in the MTD programme. Its core functions are automatic downloading and classification of eDimension files, and guided preparation, post-class review, homework support, and exam revision based on course and personal materials.
 
-**Status: concept and project-management setup. This repository does not yet contain the application.** The architecture and schedule remain subject to mentor feedback and feasibility work.
+**Status: complete product requirements under review. This repository does not yet contain the application.** Read the [English requirements draft](docs/requirements/PRD.en.md) or [Chinese draft](docs/requirements/PRD.zh-CN.md). Technical documentation follows requirements confirmation. The initial delivery ideas below, existing architecture, and task schedule will then need alignment.
 
 ## Initial delivery
 
@@ -36,6 +36,8 @@ The eight Wednesday sessions span seven weekly intervals. W8 is the final handov
 
 ## Documents
 
+- [Complete product requirements in Word and Markdown](docs/requirements/README.md)
+- [Product capability map](CAPABILITY-MAP.md)
 - [English concept and architecture v0.1](docs/proposals/SUTD_Study_Assistant_Concept_and_Architecture_EN_v0.1.docx)
 - [Chinese concept and architecture v0.1](docs/proposals/SUTD学习助手项目思路与架构_中文版_v0.1.docx)
 - [Weekly report template](docs/weekly/template.md)

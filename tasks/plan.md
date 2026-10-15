@@ -1,5 +1,7 @@
 # 项目任务计划 / Project task plan
 
+本页保留初始方案的任务索引。当前正在审阅[完整产品需求](../docs/requirements/PRD.zh-CN.md)，资料自动下载分类和四种引导学习模式确认后，再对齐此任务清单。
+
 日期：2026-10-14。任务进度统一记录在 [GitHub Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues)。
 
 ## 当前状态

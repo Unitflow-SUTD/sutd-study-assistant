@@ -1,6 +1,6 @@
 # 架构概念 / Architecture concept
 
-这是目标架构。各模块是否可复用、如何分发，需要在 W1 验证；图中模块不代表已经实现。
+这是原概念方案中的技术候选，尚未实现。当前完整产品需求见[需求草稿](requirements/PRD.zh-CN.md)；需求确认后将重新完善技术文档，图中组件不构成已批准的实现约束。
 
 ```mermaid
 flowchart TB
