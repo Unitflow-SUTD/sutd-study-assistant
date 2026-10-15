@@ -2,9 +2,9 @@
 
 [中文](README.md) · [Milestones](https://github.com/Unitflow-SUTD/sutd-study-assistant/milestones) · [Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) · [Roadmap](docs/roadmap.md) · [Contribution guide](CONTRIBUTING.md)
 
-A Windows study application for SUTD students, initially validating requirements with one ML course in the MTD programme. Its core functions are automatic downloading and classification of eDimension files, and guided preparation, post-class review, homework support, and exam revision based on course and personal materials.
+A Windows study application for SUTD students, initially validating requirements with one ML course in the MTD programme. Its three core capabilities are course downloading and organisation; guided preparation, post-class review, homework support and exam revision using course and personal materials; and collection of campus information and exam arrangements from Outlook, eDimension and PDFs for a verifiable calendar.
 
-**Status: complete product requirements under review. This repository does not yet contain the application.** Read the [English requirements draft](docs/requirements/PRD.en.md) or [Chinese draft](docs/requirements/PRD.zh-CN.md). Technical documentation follows requirements confirmation. The initial delivery ideas below, existing architecture, and task schedule will then need alignment.
+**Status: complete v0.2 requirements under review, organised into three parts. This repository does not yet contain the application.** See the [bilingual documents and individual parts](docs/requirements/README.md). Technical documentation follows requirements confirmation. The initial delivery ideas below, existing architecture, and task schedule will then need alignment.
 
 ## Initial delivery
 
@@ -12,6 +12,7 @@ A Windows study application for SUTD students, initially validating requirements
 - Reuse the AnythingLLM open-source core through a local service for retrieval-augmented generation (RAG). Validate integration and packaging first.
 - Bring-your-own model API, with DeepSeek as the initial candidate. Local chat models are optional later work.
 - Reuse the existing eDimension sync prototype; retain manual import as a delivery path.
+- Campus sources include Outlook email, eDimension information and PDF briefs. Confirmation, reminders and external calendar behaviour remain proposed details in the requirements draft.
 - Explicitly identify missing course evidence and label any general explanation separately.
 - Deliver an installable product, demonstration, architecture explanation and measured evaluation records.
 
@@ -43,4 +44,4 @@ The eight Wednesday sessions span seven weekly intervals. W8 is the final handov
 - [Weekly report template](docs/weekly/template.md)
 - [Mentor meeting template](docs/meetings/template.md)
 
-Keep course files, student submissions, authentication state, API keys, model weights and vector databases outside Git. Import prototype code incrementally after reviewing it for credentials and local data. Evaluation thresholds are proposed targets, not measured results.
+Keep course files, student submissions, actual emails and calendar records, authentication state, API keys, model weights and vector databases outside Git. Import prototype code incrementally after reviewing it for credentials and local data. Evaluation thresholds are proposed targets, not measured results.

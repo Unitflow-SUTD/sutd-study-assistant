@@ -2,9 +2,9 @@
 
 [English](README.en.md) · [每周目标](https://github.com/Unitflow-SUTD/sutd-study-assistant/milestones) · [任务列表](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) · [协作入门](CONTRIBUTING.md) · [架构概念](docs/architecture.md)
 
-面向 SUTD 学生的 Windows 学习应用，先以 MTD 项目的一门 ML 课程验证需求。核心是 eDimension 文件自动下载分类，以及根据课程资料和个人文档提供预习、课后巩固、作业引导与考前复习。
+面向 SUTD 学生的 Windows 学习应用，先以 MTD 项目的一门 ML 课程验证需求。三大核心是：课程资料下载与自动整理；根据课程资料和个人文档提供预习、课后巩固、作业引导与考前复习；收集 Outlook、eDimension 和 PDF 中的学校信息与考试安排，整理为可核对的日程。
 
-**当前阶段：完整产品需求审阅。软件尚未在本仓库实现。** 请先阅读[中文需求草稿](docs/requirements/PRD.zh-CN.md)或[English requirements](docs/requirements/PRD.en.md)。需求确认后再完善技术文档；下方初始交付设想、既有架构与任务排期需据此对齐。
+**当前阶段：v0.2 完整产品需求审阅，按三大核心分部分整理。软件尚未在本仓库实现。** 请先阅读[中英文文档与分部分入口](docs/requirements/README.md)。需求确认后再完善技术文档；下方初始交付设想、既有架构与任务排期需据此对齐。
 
 ## 第一版交付
 
@@ -12,6 +12,7 @@
 - 复用 AnythingLLM 开源核心，通过本地服务提供检索增强问答（RAG）；集成与打包方式先做验证。
 - 用户自行配置模型 API，DeepSeek 为默认候选；本地聊天模型为后续可选能力。
 - 复用已有 eDimension 同步原型，保留手动导入作为可交付路径。
+- 学校信息来源包括 Outlook 邮箱、eDimension 信息与 PDF brief；日程提取后的确认、提醒和外部日历规则见需求草稿，尚待审阅。
 - 材料证据不足时明确提示；通用解释需要单独标注。
 - 交付可安装软件、演示、架构说明与实际评估记录。
 
@@ -63,7 +64,7 @@ flowchart LR
 
 ## 数据边界
 
-仓库只保存代码、配置示例和可分享的文档。课程课件、学生作业、登录 Cookie、浏览器配置、模型权重、向量库和真实 API 密钥保存在各自电脑的私有目录。已有原型将在脱敏审查后逐步迁入。
+仓库只保存代码、配置示例和可分享的文档。课程课件、学生作业、真实邮件和日历记录、登录 Cookie、浏览器配置、模型权重、向量库和真实 API 密钥保存在各自电脑的私有目录。已有原型将在脱敏审查后逐步迁入。
 
 ## 当前待确认
 
