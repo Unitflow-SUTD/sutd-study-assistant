@@ -1,6 +1,16 @@
-# 架构概念 / Architecture concept
+# Unitflow 架构摘要
 
-这是原概念方案中的技术候选，尚未实现。当前完整产品需求见[需求草稿](requirements/PRD.zh-CN.md)；需求确认后将重新完善技术文档，图中组件不构成已批准的实现约束。
+当前技术基线为 **2026-10-16 详细技术设计 v0.1**，见[中英文完整文档](technical/README.md)和[技术决策记录](decisions/README.md)。应用尚未在本仓库实现，Windows 打包、SUTD 授权和实际检索效果仍待验证。
+
+主方案：Electron 与 React TypeScript 客户端，通过受限 preload IPC 调用主进程，再由主进程通过受保护的 loopback HTTP JSON 和 SSE 调用 Python FastAPI。SQLite 保存业务记录，FastEmbed CPU 与 NumPy 组织轻量 RAG。用户自带模型 API，AnythingLLM 保留为可选适配器或对照。
+
+资料版本、来源、知识点和学习记录由后端管理。学习内容按需生成并保存；Outlook 受限时允许导入，候选安排经学生核对进入内置日历，支持 ICS 导出。关闭窗口留托盘，明确退出停止后台。未来云端需要重新设计身份、隔离、存储和本机来源连接，不能仅更换地址。
+
+完整框架理由见技术正文第 3 节，接口与三类业务示例见第 7 至第 9 节，云端演进见第 14 节。需求基线仍见[产品需求](requirements/README.md)，未确认产品 P 细则不自动冻结。
+
+## 早期概念记录
+
+以下保留原概念方案作为历史背景，其中 AnythingLLM 主引擎和初期验证安排已由上述技术基线补充。后续实现以详细技术文档和新的决策记录为准。
 
 ```mermaid
 flowchart TB
