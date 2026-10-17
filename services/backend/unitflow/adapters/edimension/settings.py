@@ -91,7 +91,7 @@ class Settings:
             "unsorted_type": "Others",
             "unsorted_week": "_Unsorted",
             "week_patterns": [
-                r"\bweek[ _-]*(\d{1,2})\b",
+                r"\bweek[ _-]*(\d{1,2})(?:\b|_)",
                 r"\bw[ _-]*(\d{1,2})(?:\b|_)",
                 r"第\s*(\d{1,2})\s*周",
             ],
