@@ -4,6 +4,8 @@
 
 2026-10-18 起开始分模块实施，首部分见 [eDimension 独立下载分类模块说明](edimension-module.zh-CN.md)与[直接运行方式](../../services/backend/README.md)。下面的 v0.1 设计与 Word 文件保留原日期；当前实现及尚未验证的事项以新增模块记录为准。
 
+实际检查证据：[2026-10-18 真实学校登录与抽样下载验证](verification/2026-10-18-edimension-live.md)。
+
 | 语言 | Word | Markdown |
 |---|---|---|
 | 中文 | [完整技术文档](Unitflow详细技术文档_中文版_v0.1.docx) | [中文技术设计](Technical_Design.zh-CN.md) |

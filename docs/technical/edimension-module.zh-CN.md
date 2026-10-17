@@ -87,6 +87,6 @@ except SyncError as error:
 
 实现参考本机 `D:/SUTD/edimension-sync` 的公开源码，迁入的是下载、分类与清单等代码逻辑，没有迁入真实配置、认证快照、Cookie、运行数据库、课程材料或虚拟环境。本次未见原型明确许可证，不擅自声明其许可状态；对外分发前需确认来源授权与学校使用边界。
 
-截至本次实现记录，当前开发机的独立虚拟环境与锁定依赖已准备成功，但未运行测试、未启动真实学校浏览器、未执行学校认证、发现或下载验证。MFA 行为、课程/API 兼容性、登录期限、真实分类质量和恢复行为仍需另行记录实际证据。当前也没有交付 RAG、Outlook、FastAPI 服务或 Electron 界面；资料下载成功不等于资料已解析或可学习。
+2026-10-18 经用户授权完成真实登录、课程列表、单课附件发现、3 份文件抽样下载及重复核查，多次新进程静默复用了登录态；12 项离线回归测试通过。实测修复了正常无附件响应阻断扫描及下划线分隔周次漏识别，证据见[验证记录](verification/2026-10-18-edimension-live.md)。其他课程、长期登录期限、真实中断恢复及更广分类质量尚待验证。当前没有交付 RAG、Outlook、FastAPI 服务或 Electron 界面；资料下载成功不等于资料已解析或可学习。
 
 参考官方资料：[Playwright 浏览器与 Edge channel](https://playwright.dev/python/docs/browsers#google-chrome--microsoft-edge)、[认证状态与保护要求](https://playwright.dev/python/docs/auth)。官方资料说明组件能力，不能替代本项目在 SUTD 环境的验证。
