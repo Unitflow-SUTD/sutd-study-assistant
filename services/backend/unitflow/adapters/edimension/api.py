@@ -108,6 +108,8 @@ class UltraApi:
                 try:
                     attachments = self._results(attachment_base)
                 except SyncError as exc:
+                    if exc.status.code == "ATTACHMENTS_UNSUPPORTED":
+                        continue
                     if exc.status.state != State.PERMISSION_DENIED:
                         raise
                     self._record_error("ATTACHMENTS", course.id, item["id"], exc)

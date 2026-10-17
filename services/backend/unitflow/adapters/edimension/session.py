@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 import threading
 import time
@@ -58,6 +59,17 @@ class DirectoryLock:
 def response_status(response, base_url):
     """No absence-of-login-HTML heuristic may count as positive login proof."""
     code = response.status
+    # Blackboard's attachment endpoint uses this exact 400 for content types
+    # which cannot have attachments. Other 400 responses must remain errors.
+    endpoint = urlsplit(response.url)
+    if (code == 400 and endpoint.netloc == urlsplit(base_url).netloc
+            and re.fullmatch(r"/learn/api/public/v1/courses/[^/]+/contents/[^/]+/attachments", endpoint.path)):
+        try:
+            payload = response.json()
+        except Exception:
+            payload = None
+        if isinstance(payload, dict) and payload.get("message") == "The Content Item does not support file attachments":
+            return ConnectionStatus(State.UNKNOWN, "ATTACHMENTS_UNSUPPORTED", "该条目类型不支持文件附件。")
     if code == 401:
         return ConnectionStatus(State.NEEDS_LOGIN, "SESSION_EXPIRED", "需要学校登录验证。")
     if code == 403:
