@@ -4,7 +4,9 @@
 
 面向 SUTD 学生的 Windows 学习应用，先以 MTD 项目的一门 ML 课程验证需求。三大核心是：课程资料下载与自动整理；根据课程资料和个人文档提供预习、课后巩固、作业引导与考前复习；收集 Outlook、eDimension 和 PDF 中的学校信息与考试安排，整理为可核对的日程。
 
-**当前阶段：产品需求 v0.2 与详细技术设计 v0.1 审阅。软件尚未在本仓库实现。** 请阅读[需求文档](docs/requirements/README.md)和[中英文技术文档](docs/technical/README.md)。团队已确认主要技术方向，具体产品 P 细则、运行可行性及既有任务排期仍需逐项对齐。
+**当前阶段：开始分模块实施。** 已建立独立的 [eDimension 自动下载分类模块](services/backend/README.md)，本机依赖已准备；尚未运行功能测试或真实学校验证。双击根目录的 `start-course-sync.cmd` 可进入中文选课向导；其他电脑先运行 `setup-course-sync.cmd`。完整桌面应用仍在后续实施范围。
+
+需求基线为[产品需求 v0.2](docs/requirements/README.md)和[技术设计 v0.1](docs/technical/README.md)。团队已确认主要技术方向，具体产品 P 细则与运行可行性仍需逐项对齐。
 
 ## 第一版交付
 

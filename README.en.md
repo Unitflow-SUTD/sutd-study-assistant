@@ -4,7 +4,9 @@
 
 A Windows study application for SUTD students, initially validating requirements with one ML course in the MTD programme. Its three core capabilities are course downloading and organisation; guided preparation, post-class review, homework support and exam revision using course and personal materials; and collection of campus information and exam arrangements from Outlook, eDimension and PDFs for a verifiable calendar.
 
-**Status: requirements v0.2 and detailed technical design v0.1 under review. This repository does not yet contain the application.** See the [requirements](docs/requirements/README.md) and [bilingual technical design](docs/technical/README.md). The main architecture direction is confirmed; remaining product P details, runtime feasibility and existing task plans still need alignment.
+**Status: modular implementation has started.** A standalone [eDimension download and classification module](services/backend/README.md) now has a Chinese course-selection wizard. Local dependencies have been prepared; functional tests and live school validation have not been run. Start with `start-course-sync.cmd`; on another computer, prepare dependencies with `setup-course-sync.cmd` first. The complete desktop application remains future work.
+
+The baseline remains [requirements v0.2](docs/requirements/README.md) and the [bilingual technical design v0.1](docs/technical/README.md). The main architecture direction is confirmed; remaining product P details and runtime feasibility still need alignment.
 
 ## Initial delivery
 

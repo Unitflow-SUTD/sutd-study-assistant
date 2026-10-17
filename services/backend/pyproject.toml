@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unitflow-backend"
+version = "0.1.0"
+description = "Unitflow local backend and standalone eDimension course synchronisation"
+requires-python = ">=3.12,<3.13"
+dependencies = ["playwright==1.64.0"]
+
+[project.scripts]
+unitflow-course-sync = "unitflow.adapters.edimension.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["unitflow*"]

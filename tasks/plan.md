@@ -4,6 +4,12 @@
 
 日期：2026-10-14。任务进度统一记录在 [GitHub Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues)。
 
+## 当前实施顺序（2026-10-18）
+
+用户已确认先做可独立使用的 eDimension 自动下载分类模块，再通过同一个调用入口接入 Unitflow。本轮先建立课程选择、会话复用、附件扫描、规则分类、安全下载及清单；下一步才接 FastAPI 与 Electron。见[模块说明](../docs/technical/edimension-module.zh-CN.md)。功能测试和学校实际验证尚未执行，以下初始任务索引不代表已验收进度。
+
+下方 AnythingLLM 优先、手动导入先行等顺序保留为初始规划记录，已由产品 v0.2、已接受技术决策及上述本轮顺序补充，不是当前下载模块的前置阻塞。
+
 ## 当前状态
 
 八个 Milestones 与 29 项初始任务已创建。下表中的 Wn-nn 是规划 ID，任务标题链接指向实际 GitHub Issue；本页不维护重复进度勾选框。
