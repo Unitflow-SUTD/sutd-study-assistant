@@ -6,6 +6,8 @@
 
 实际检查证据：[2026-10-18 真实学校登录与抽样下载验证](verification/2026-10-18-edimension-live.md)。
 
+进行中的长期实验：[失效定位、空闲时长与关闭/重启对照](verification/2026-10-18-session-duration-protocol.md)。
+
 | 语言 | Word | Markdown |
 |---|---|---|
 | 中文 | [完整技术文档](Unitflow详细技术文档_中文版_v0.1.docx) | [中文技术设计](Technical_Design.zh-CN.md) |
