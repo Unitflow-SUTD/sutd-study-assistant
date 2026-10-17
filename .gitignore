@@ -43,6 +43,11 @@ coverage/
 .cache/
 .local/
 _build/
+*.egg-info/
+.unitflow-sync.lock
+browser-profile/
+.session-*.tmp
+*.part
 
 # Local editor and OS files
 .idea/
