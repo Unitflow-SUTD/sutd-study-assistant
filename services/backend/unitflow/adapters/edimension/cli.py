@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import argparse
+from collections import OrderedDict
 from dataclasses import replace
+from datetime import datetime
+import json
 from pathlib import Path
 import sys
+import threading
 
 from .models import ConnectionState, Course, DownloadItem, Progress, SyncError, SyncReport
 from .settings import Settings
@@ -63,6 +67,14 @@ def _parser() -> argparse.ArgumentParser:
     for name, help_text in (("preview", "只查看指定课程的下载计划"), ("sync", "下载并分类指定课程")):
         command = commands.add_parser(name, parents=[common], help=help_text)
         command.add_argument("--course-id", action="append", required=True, help="完整课程 ID；多门课重复填写")
+    configure = commands.add_parser("configure", parents=[common], help="保存需要扫描的课程和资料目录")
+    configure.add_argument("--course-id", action="append", help="指定课程 ID；省略时进入选课向导")
+    configure.add_argument("--interval-minutes", type=int, default=60, help="显式启用定期扫描后的间隔，默认60分钟")
+    commands.add_parser("run", parents=[common], help="按保存的选择扫描并增量下载一次")
+    watch = commands.add_parser("watch", parents=[common], help="在当前窗口定期扫描；需要登录或出错时停止")
+    watch.add_argument("--interval-minutes", type=int, help="本次定期扫描间隔；不修改已保存设置")
+    history = commands.add_parser("history", parents=[common], help="查看本地扫描摘要，不访问学校")
+    history.add_argument("--limit", type=int, default=10, help="显示最近多少轮，范围1至100")
     return parser
 
 
@@ -147,30 +159,142 @@ def _select_courses(courses: tuple[Course, ...]) -> tuple[str, ...]:
         return tuple(dict.fromkeys(courses[number - 1].id for number in numbers))
 
 
-def _wizard(client) -> int:
-    print("\n先列出课程，只处理你本次选择的范围。需要登录时，请在学校页面自行完成认证。")
-    courses = client.list_courses()
-    _show_courses(courses)
-    if not courses:
-        return 0
-    course_ids = _select_courses(courses)
+def _configure(settings, course_ids=None, interval_minutes=60):
+    from .jobs import SyncJob
+    from .service import SyncClient
+
+    if type(interval_minutes) is not int or not 1 <= interval_minutes <= 1440:
+        raise ValueError("Invalid scan interval")
     if not course_ids:
+        if not settings.interactive:
+            raise ValueError("Course selection is required without a prompt")
+        print(f"资料目录：{settings.output_dir}")
+        output = input("回车使用此目录，或输入其他资料目录：").strip().strip('"')
+        if output:
+            settings = replace(settings, output_dir=Path(output))
+        print("仅保存你选择的课程。需要认证时，请在学校正常页面完成。")
+        with SyncClient(settings, on_progress=_progress) as client:
+            courses = client.list_courses()
+            _show_courses(courses)
+            course_ids = _select_courses(courses) if courses else ()
+        if not course_ids:
+            return None
+    job = SyncJob(tuple(course_ids), settings.output_dir, interval_minutes)
+    job.save(settings.data_dir / "sync-job.json")
+    print(f"已保存 {len(job.course_ids)} 门课程的选择。资料目录：{job.output_dir}")
+    print("设置已保存；尚未启动定期扫描。")
+    return job
+
+
+def _result_exit(result):
+    _show_report(result.report)
+    if result.record.get("localLogStatus") == "FAILED":
+        print("本地扫描记录未能保存，请检查目录权限和磁盘空间。")
+    if result.report.status == "CANCELLED":
+        return 130
+    return 0 if result.report.status == "SUCCEEDED" else 1
+
+
+def _run_job(settings, job, *, watch=False):
+    from .jobs import ScanRunner
+
+    runner = ScanRunner(settings, job, on_progress=_progress)
+    if not watch:
+        return _result_exit(runner.run_once(interactive=settings.interactive))
+    print(f"已启动当前窗口的定期扫描，间隔 {job.interval_minutes} 分钟。按 Ctrl+C 或关闭窗口停止。")
+    print("学校要求认证或本轮未完整成功时会停止；请完成认证或处理问题后重新启动。")
+    stop = threading.Event()
+    code = 0
+    runs = runner.watch(stop)
+    try:
+        for result in runs:
+            code = _result_exit(result)
+            if code:
+                break
+            print(f"本轮结束，等待 {job.interval_minutes} 分钟。")
+    except KeyboardInterrupt:
+        code = 130
+    finally:
+        stop.set()
+        runs.close()
+    return code
+
+
+def _history(settings, limit=10):
+    if isinstance(limit, bool) or not 1 <= limit <= 100:
+        raise ValueError("Invalid history limit")
+    path = settings.data_dir / "scan-runs.jsonl"
+    if not path.exists():
+        print("尚无扫描记录。")
         return 0
-    print("\n本次选择：")
-    for course in courses:
-        if course.id in course_ids:
-            print(f"  {course.name}")
-    items = client.plan(course_ids)
-    _show_plan(items, client.discovery_errors)
-    if not items:
-        return 1 if client.discovery_errors else 0
-    choice = input("\n输入 d 开始下载分类；输入 p 或直接回车仅保留本次预览：").strip().lower()
-    if choice != "d":
-        print("本次仅预览，未执行文件下载。")
+    rows = OrderedDict()
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(row, dict) or row.get("event") not in ("RUN_STARTED", "RUN_FINISHED"):
+                continue
+            run_id = row.get("runId")
+            if not isinstance(run_id, str):
+                continue
+            rows[run_id] = row
+            rows.move_to_end(run_id)
+            if len(rows) > limit:
+                rows.popitem(last=False)
+    labels = {"SUCCEEDED": "同步完成", "PARTIAL": "部分完成", "FAILED": "同步失败", "CANCELLED": "已取消"}
+    for row in reversed(tuple(rows.values())):
+        at = row.get("completedAt") or row.get("startedAt")
+        try:
+            at = datetime.fromisoformat(at).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+        except (TypeError, ValueError):
+            at = "时间未知"
+        status = row.get("status")
+        label = labels.get(status, "结果未确认") if isinstance(status, str) else "结果未确认"
+        if row["event"] == "RUN_STARTED":
+            label = "运行中或意外中断"
+        print(f"{at}  {label}")
+        connection = row.get("connectionState")
+        actions = {"NEEDS_LOGIN": "需要学校登录，请先运行一次普通同步完成认证。",
+                   "NETWORK_ERROR": "网络或学校服务暂时不可用。", "PERMISSION_DENIED": "请检查课程访问权限。"}
+        if isinstance(connection, str) and connection in actions:
+            print(f"  {actions[connection]}")
+        if row.get("code") == "LOCAL_LOG_FAILED":
+            print("  本地记录保存失败，请检查磁盘空间和目录权限。")
+        summary = row.get("summary")
+        if isinstance(summary, dict):
+            for key, name in _RESULTS.items():
+                count = summary.get(key)
+                if type(count) is int and count >= 0:
+                    print(f"  {name}：{count}")
+    return 0
+
+
+def _menu(settings):
+    from .jobs import SyncJob
+
+    if not settings.interactive:
+        print("非交互模式请指定 run、sync 或其他明确命令。", file=sys.stderr)
+        return 2
+    path = settings.data_dir / "sync-job.json"
+    if not path.exists():
+        job = _configure(settings)
+        if job is None:
+            return 0
+        choice = input("输入 d 立即扫描下载；直接回车仅保存选择：").strip().lower()
+        return _run_job(settings, job) if choice == "d" else 0
+    job = SyncJob.load(path)
+    print(f"已保存 {len(job.course_ids)} 门课程；资料目录：{job.output_dir}")
+    choice = input("1 立即同步（回车） / 2 更改选择 / 3 查看记录 / 4 定期扫描 / 0 退出：").strip()
+    if choice == "2":
+        _configure(replace(settings, output_dir=job.output_dir), interval_minutes=job.interval_minutes)
         return 0
-    report = client.sync(course_ids)
-    _show_report(report)
-    return 0 if report.status.upper() == "SUCCEEDED" else 1
+    if choice == "3":
+        return _history(settings)
+    if choice in ("", "1", "4"):
+        return _run_job(settings, job, watch=choice == "4")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -183,20 +307,34 @@ def main(argv: list[str] | None = None) -> int:
             options["data_dir"] = args.data_dir
         options["interactive"] = not getattr(args, "non_interactive", False)
         settings = Settings(**options)
-        if args.command is None:
-            print("Unitflow · 课程下载与分类向导")
-            print(f"资料目录：{settings.output_dir}")
-            output = input("回车使用此目录，或输入其他资料目录：").strip().strip('"')
-            if output:
-                settings = replace(settings, output_dir=Path(output))
-
         # Import after argument parsing so --help remains usable before dependencies are prepared.
         from .service import SyncClient
+        from .jobs import SyncJob
+
+        if args.command is None:
+            print("Unitflow · 课程扫描与下载")
+            return _menu(settings)
+        if args.command == "configure":
+            _configure(settings, args.course_id, args.interval_minutes)
+            return 0
+        if args.command == "history":
+            return _history(settings, args.limit)
+        if args.command in {"run", "watch"}:
+            path = settings.data_dir / "sync-job.json"
+            if not path.is_file():
+                print("尚未保存课程选择，请先运行 start-course-sync.cmd 的选课向导。", file=sys.stderr)
+                return 2
+            job = SyncJob.load(path)
+            if hasattr(args, "output"):
+                job = replace(job, output_dir=settings.output_dir)
+            if args.command == "watch" and args.interval_minutes is not None:
+                job = replace(job, interval_minutes=args.interval_minutes)
+            return _run_job(settings, job, watch=args.command == "watch")
+        if args.command == "sync":
+            return _run_job(settings, SyncJob(tuple(dict.fromkeys(args.course_id)), settings.output_dir))
 
         with SyncClient(settings, on_progress=_progress) as client:
             try:
-                if args.command is None:
-                    return _wizard(client)
                 if args.command == "login":
                     status = client.login()
                     print(f"{status.message} [{status.code}]")
@@ -208,9 +346,6 @@ def main(argv: list[str] | None = None) -> int:
                 if args.command == "preview":
                     _show_plan(client.plan(course_ids), client.discovery_errors)
                     return 1 if client.discovery_errors else 0
-                report = client.sync(course_ids)
-                _show_report(report)
-                return 0 if report.status.upper() == "SUCCEEDED" else 1
             except KeyboardInterrupt:
                 client.cancel()
                 print("\n已请求停止。已完成文件会保留，未完成文件不会作为完成资料登记。")
