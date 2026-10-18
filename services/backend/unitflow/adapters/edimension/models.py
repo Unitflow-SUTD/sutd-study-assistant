@@ -69,6 +69,7 @@ class SyncReport:
     status: str
     items: tuple[ItemResult, ...]
     discovery_errors: tuple[dict, ...] = ()
+    connection_status: ConnectionStatus | None = None
 
     @property
     def summary(self) -> dict[str, int]:

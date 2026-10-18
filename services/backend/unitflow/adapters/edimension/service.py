@@ -147,6 +147,7 @@ class SyncClient:
         self._check()
         results = []
         errors = []
+        connection_status = None
         try:
             items = self.plan(course_ids)
             errors.extend(self.discovery_errors)
@@ -201,6 +202,7 @@ class SyncClient:
             else:
                 status = "PARTIAL" if conflicts else "SUCCEEDED"
         except SyncError as exc:
+            connection_status = exc.status
             errors.extend(error for error in self.discovery_errors if error not in errors)
             errors.append({"stage": "SYNC", "code": exc.status.code, "message": exc.status.message, "fatal": True})
             status = "CANCELLED" if exc.status.code == "CANCELLED" else ("PARTIAL" if results else "FAILED")
@@ -216,7 +218,7 @@ class SyncClient:
                     self._manifest.export_csv(self.settings.data_dir / "manifest.csv")
                 except OSError:
                     errors.append({"stage": "EXPORT", "code": "EXPORT_FAILED", "message": "CSV 清单未能导出；如已在 Excel 打开，请关闭后重试。", "fatal": False})
-        report = SyncReport(status, tuple(results), tuple(errors))
+        report = SyncReport(status, tuple(results), tuple(errors), connection_status)
         if self._manifest is not None:
             self._manifest.add_run({"status": status, "summary": report.summary, "discovery_errors": errors})
             try:
