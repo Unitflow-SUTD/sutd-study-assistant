@@ -1,0 +1,5 @@
+# Exact build backend for internal wheel/source bundles; separate from runtime.
+# Official PyPI setuptools 80.9.0 wheel, verified 2026-10-18.
+--only-binary=:all:
+--require-hashes
+setuptools==80.9.0 --hash=sha256:062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922
