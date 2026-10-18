@@ -33,11 +33,12 @@ def log(msg: str = "") -> None:
 
 def safe_name(name: str, max_len: int = 120) -> str:
     """把任意字符串变成 Windows 上合法的文件/目录名。"""
+    max_len = max(1, max_len)
     name = unquote(name or "").strip()
     name = _ILLEGAL.sub("_", name)
     name = re.sub(r"\s+", " ", name).strip(" .")
     if not name:
-        return "_untitled"
+        return "_untitled"[:max_len]
 
     stem, dot, ext = name.rpartition(".")
     if not dot:
@@ -48,9 +49,14 @@ def safe_name(name: str, max_len: int = 120) -> str:
     if stem.split(".", 1)[0].upper() in _RESERVED:
         stem = "_" + stem
 
+    # Include even unusually long extensions in the total filename budget.
+    ext = ext[:max_len - 1].rstrip(" .")
     keep = max(1, max_len - len(ext))
     if len(stem) > keep:
         stem = stem[:keep].rstrip(" .") or "_"
+    # Truncation itself can turn a normal stem into e.g. CON or LPT1.
+    if stem.split(".", 1)[0].upper() in _RESERVED:
+        stem = ("_" + stem)[:keep]
     return stem + ext
 
 

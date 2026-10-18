@@ -208,6 +208,27 @@ def _sidecar(source: Path, dest: Path, label: str, digest: str) -> Path:
             staged.unlink(missing_ok=True)
 
 
+def _remote_sidecar(source: Path, dest: Path, digest: str, baseline: dict) -> Path:
+    """Reuse only a registered, unchanged remote copy beside this attachment."""
+    registered = baseline.get("conflict_path")
+    if baseline.get("remote_sha256") == digest and isinstance(registered, str) and registered:
+        candidate = Path(registered)
+        expected_name = (
+            re.escape(dest.stem) + r"\.remote-\d{8}-\d{6}-"
+            + re.escape(digest[:12]) + r"(?:-\d+)?" + re.escape(dest.suffix)
+        )
+        try:
+            if (re.fullmatch(expected_name, candidate.name)
+                    and candidate.parent.resolve() == dest.parent.resolve()
+                    and not candidate.is_symlink() and candidate.is_file()
+                    and file_hash(candidate) == digest):
+                return candidate
+        except (OSError, ValueError, RuntimeError):
+            # Missing, inaccessible or changed copies never justify discarding bytes.
+            pass
+    return _sidecar(source, dest, "remote", digest)
+
+
 def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | None = None) -> dict:
     """条件 GET 或临时下载/hash 比较；未知基线和本地改动均保留原文件。"""
     timeout = float(dl.get("timeout_s", 90))
@@ -250,6 +271,9 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
     part = None
     try:
         with response:
+            if getattr(response, "status", 200) == 206 or response.headers.get("Content-Range") is not None:
+                raise DownloadFailure("unexpected_partial_response", "未请求分片却收到部分附件响应，已停止保存",
+                                      status="unexpected-content", http_status=getattr(response, "status", 200))
             prefix = _response_prefix(response, dest, dl)
             descriptor, part_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".part", dir=dest.parent)
             part = Path(part_name)
@@ -285,7 +309,7 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
         if current_hash == remote_hash:
             return {**info, "status": "unchanged" if trusted else "baseline-established"}
         if current_hash is not None and (not trusted or current_hash != initial_hash):
-            conflict = _sidecar(part, dest, "remote", remote_hash)
+            conflict = _remote_sidecar(part, dest, remote_hash, baseline)
             return {"status": "conflict", "conflict_path": str(conflict),
                     "local_sha256": current_hash, "remote_sha256": remote_hash,
                     "remote_size_bytes": written, "remote_etag": info["etag"],
@@ -296,7 +320,7 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
             try:
                 previous = _sidecar(dest, dest, "previous", current_hash)
             except OSError:
-                conflict = _sidecar(part, dest, "remote", remote_hash)
+                conflict = _remote_sidecar(part, dest, remote_hash, baseline)
                 return {"status": "conflict", "conflict_path": str(conflict),
                         "remote_sha256": remote_hash, "reason": "原文件被占用，已保留原件"}
             if os.name == "nt":
@@ -314,7 +338,7 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
                     raise
                 if snapshot_hash != current_hash:
                     restore_previous()
-                    conflict = _sidecar(part, dest, "remote", remote_hash)
+                    conflict = _remote_sidecar(part, dest, remote_hash, baseline)
                     return {"status": "conflict", "conflict_path": str(conflict),
                             "previous_path": str(previous) if previous.exists() else "",
                             "remote_sha256": remote_hash, "reason": "更新期间本地文件发生变化，已保留"}
@@ -322,13 +346,13 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
                     part.rename(dest)
                 except OSError:
                     restore_previous()
-                    conflict = _sidecar(part, dest, "remote", remote_hash)
+                    conflict = _remote_sidecar(part, dest, remote_hash, baseline)
                     return {"status": "conflict", "conflict_path": str(conflict),
                             "previous_path": str(previous) if previous.exists() else "",
                             "remote_sha256": remote_hash, "reason": "新版本发布受阻，已保留原件和远程副本"}
             else:
                 if file_hash(dest) != current_hash:
-                    conflict = _sidecar(part, dest, "remote", remote_hash)
+                    conflict = _remote_sidecar(part, dest, remote_hash, baseline)
                     return {"status": "conflict", "conflict_path": str(conflict),
                             "remote_sha256": remote_hash, "reason": "替换前本地文件发生变化"}
                 part.replace(dest)
@@ -341,7 +365,7 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
             else:
                 os.link(part, dest)
         except FileExistsError:
-            conflict = _sidecar(part, dest, "remote", remote_hash)
+            conflict = _remote_sidecar(part, dest, remote_hash, baseline)
             return {"status": "conflict", "conflict_path": str(conflict),
                     "remote_sha256": remote_hash, "reason": "下载期间出现同名本地文件"}
         return {**info, "status": "downloaded"}
