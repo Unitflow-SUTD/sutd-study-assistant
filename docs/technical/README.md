@@ -6,7 +6,9 @@
 
 实际检查证据：[2026-10-18 真实学校登录与抽样下载验证](verification/2026-10-18-edimension-live.md)。
 
-进行中的长期实验：[失效定位、空闲时长与关闭/重启对照](verification/2026-10-18-session-duration-protocol.md)。
+模块 0.2.0：[保存选课、自动扫描与团队封装验收](verification/2026-10-18-edimension-v0.2.md)，使用见[快速开始](../../course-sync-quickstart.zh-CN.md)。
+
+已暂停自动跟进的会话实验：[失效定位、空闲时长与关闭/重启对照](verification/2026-10-18-session-duration-protocol.md)。
 
 | 语言 | Word | Markdown |
 |---|---|---|

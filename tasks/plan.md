@@ -6,7 +6,7 @@
 
 ## 当前实施顺序（2026-10-18）
 
-用户已确认先做可独立使用的 eDimension 自动下载分类模块，再通过同一个调用入口接入 Unitflow。本轮先建立课程选择、会话复用、附件扫描、规则分类、安全下载及清单；下一步才接 FastAPI 与 Electron。见[模块说明](../docs/technical/edimension-module.zh-CN.md)。2026-10-18 完成真实登录及抽样下载，实际范围见[验证记录](../docs/technical/verification/2026-10-18-edimension-live.md)；以下初始任务索引不代表全部已验收。
+用户已确认先做可独立使用的 eDimension 自动下载分类模块，再通过同一个调用入口接入 Unitflow。0.2.0 已补保存课程选择、一键扫描、显式前台周期扫描、脱敏记录和团队试用封装，85 项离线测试通过；下一步才接 FastAPI 与 Electron。见[模块说明](../docs/technical/edimension-module.zh-CN.md)和[快速开始](../course-sync-quickstart.zh-CN.md)。2026-10-18 真实学校验证覆盖此前登录与抽样下载，范围见[验证记录](../docs/technical/verification/2026-10-18-edimension-live.md)；离线测试不等同于新一轮全量学校验收，以下初始任务索引不代表全部已验收。
 
 下方 AnythingLLM 优先、手动导入先行等顺序保留为初始规划记录，已由产品 v0.2、已接受技术决策及上述本轮顺序补充，不是当前下载模块的前置阻塞。
 
