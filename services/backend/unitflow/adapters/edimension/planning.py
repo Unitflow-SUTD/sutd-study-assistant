@@ -40,20 +40,20 @@ def _checked_path(value, root):
         resolved = path.resolve()
         if (not path.is_absolute() or not path.is_relative_to(root)
                 or not resolved.is_relative_to(root) or resolved == root):
-            raise _failure("UNSAFE_PATH", "附件路径超出资料目录，已停止。")
+            raise _failure("UNSAFE_PATH", "The attachment path is outside the material folder. The operation has stopped.")
         for component in (path, *path.parents):
             if component.is_symlink() or (getattr(component, "is_junction", lambda: False)()):
-                raise _failure("UNSAFE_PATH", "附件路径经过符号链接或目录联接，已停止。")
+                raise _failure("UNSAFE_PATH", "The attachment path uses a symbolic link or directory junction. The operation has stopped.")
             if component.exists():
                 if component == path and not component.is_file():
-                    raise _failure("INVALID_DESTINATION", "附件目标被同名目录占用，已停止。")
+                    raise _failure("INVALID_DESTINATION", "A folder already uses the attachment's destination name. The operation has stopped.")
                 if component != path and not component.is_dir():
-                    raise _failure("INVALID_DESTINATION", "附件父目录被同名文件占用，已停止。")
+                    raise _failure("INVALID_DESTINATION", "A file blocks the attachment's parent folder. The operation has stopped.")
             if component == root:
                 break
         return resolved
     except (OSError, RuntimeError, TypeError, ValueError):
-        raise _failure("UNSAFE_PATH", "附件路径无法安全核对，已停止。") from None
+        raise _failure("UNSAFE_PATH", "The attachment path could not be verified safely. The operation has stopped.") from None
 
 
 def _same_root(entry, root):
@@ -68,7 +68,7 @@ def _source(ref):
 def _validate_source(ref, entry):
     for field in ("course_id", "content_id", "attachment_id"):
         if entry.get(field) and entry[field] != getattr(ref, field):
-            raise _failure("ATTACHMENT_IDENTITY_CONFLICT", "同一附件地址对应不同来源，已停止。")
+            raise _failure("ATTACHMENT_IDENTITY_CONFLICT", "The same attachment URL refers to different sources. The operation has stopped.")
 
 
 def _manual_label(entry, key, fallback):
@@ -89,9 +89,9 @@ def plan_downloads(refs, manifest, settings) -> tuple[DownloadItem, ...]:
     seen_sources = {}
     for ref in refs:
         if ref.url in refs_by_url and _source(refs_by_url[ref.url]) != _source(ref):
-            raise _failure("ATTACHMENT_IDENTITY_CONFLICT", "同一附件地址对应不同来源，已停止。")
+            raise _failure("ATTACHMENT_IDENTITY_CONFLICT", "The same attachment URL refers to different sources. The operation has stopped.")
         if _source(ref) in seen_sources and seen_sources[_source(ref)] != ref.url:
-            raise _failure("ATTACHMENT_IDENTITY_CONFLICT", "同一附件来源出现不同地址，已停止。")
+            raise _failure("ATTACHMENT_IDENTITY_CONFLICT", "The same attachment source has different URLs. The operation has stopped.")
         refs_by_url.setdefault(ref.url, ref)
         seen_sources[_source(ref)] = ref.url
         _validate_source(ref, manifest.entry(ref.url) or {})
@@ -101,7 +101,7 @@ def plan_downloads(refs, manifest, settings) -> tuple[DownloadItem, ...]:
     for ref in refs_by_url.values():
         name = _course_name(ref.course_name)
         if ref.course_id in course_names and course_names[ref.course_id] != name:
-            raise _failure("COURSE_IDENTITY_CONFLICT", "同一课程来源出现不同课程名，已停止。")
+            raise _failure("COURSE_IDENTITY_CONFLICT", "The same course source has different names. The operation has stopped.")
         course_names[ref.course_id] = name
         owners[_path_key(name)].add(ref.course_id)
 
@@ -113,7 +113,7 @@ def plan_downloads(refs, manifest, settings) -> tuple[DownloadItem, ...]:
         previous = _checked_path(entry["local_path"], root)
         key = _path_key(previous)
         if key in reserved and reserved[key] != url:
-            raise _failure("PATH_COLLISION", "不同附件登记了同一个本地路径，已停止。")
+            raise _failure("PATH_COLLISION", "Different attachments are registered to the same local path. The operation has stopped.")
         reserved[key] = url
         recorded_paths[url] = previous
         ref = refs_by_url.get(url)
@@ -130,7 +130,7 @@ def plan_downloads(refs, manifest, settings) -> tuple[DownloadItem, ...]:
         if owners[_path_key(name)] - {course_id}:
             folder = f"{name} [{short_hash(course_id, 8)}]"
         if owners[_path_key(folder)] - {course_id}:
-            raise _failure("COURSE_FOLDER_COLLISION", "课程目录名称冲突，已停止以保护来源身份。")
+            raise _failure("COURSE_FOLDER_COLLISION", "Course folder names conflict. The operation stopped to preserve source identity.")
         owners[_path_key(folder)].add(course_id)
         course_folders[course_id] = folder
 
@@ -160,7 +160,7 @@ def plan_downloads(refs, manifest, settings) -> tuple[DownloadItem, ...]:
         destination = _checked_path(destination, root)
         key = _path_key(destination)
         if key in reserved and reserved[key] != ref.url:
-            raise _failure("PATH_COLLISION", "不同附件的目标路径冲突，已停止以保护已有文件。")
+            raise _failure("PATH_COLLISION", "Attachment destination paths conflict. The operation stopped to protect existing files.")
         reserved[key] = ref.url
         previous_destination = None
         if previous is not None and _path_key(previous) != key and previous.is_file():

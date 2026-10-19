@@ -70,10 +70,15 @@ class PortableEntryTests(unittest.TestCase):
                 cli_main.assert_called_once_with([])
 
     def test_help_works_without_edge_and_never_pauses(self):
+        output = io.StringIO()
         with patch.object(portable, "find_edge", side_effect=AssertionError("help is offline")):
             with patch("builtins.input", side_effect=AssertionError("help must not pause")):
-                with contextlib.redirect_stdout(io.StringIO()):
-                    self.assertEqual(portable.main(["--help"], application_dir=self.root), 0)
+                with patch.object(sys, "frozen", True, create=True):
+                    with contextlib.redirect_stdout(output):
+                        self.assertEqual(portable.main(["--help"], application_dir=self.root), 0)
+        self.assertIn("Unitflow.exe", output.getvalue())
+        self.assertIn("Portable diagnostics", output.getvalue())
+        self.assertNotRegex(output.getvalue(), r"[\u4e00-\u9fff]")
 
     def test_diagnose_only_checks_local_installation_and_leaves_no_files(self):
         output = io.StringIO()
@@ -199,6 +204,7 @@ class PortableEntryTests(unittest.TestCase):
                             with contextlib.redirect_stderr(output), contextlib.redirect_stdout(io.StringIO()):
                                 self.assertEqual(portable.main([], application_dir=self.root), expected)
                             prompt.assert_called_once()
+                            self.assertEqual(prompt.call_args.args[0], "\nPress Enter to close this window...")
                             self.assertNotIn("private-token", output.getvalue())
 
 

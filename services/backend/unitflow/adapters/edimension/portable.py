@@ -22,7 +22,7 @@ from unitflow.adapters.edimension.settings import _default_application_dir
 
 
 _DIAGNOSTICS = {"--diagnose", "--diagnose-driver", "--diagnose-browser"}
-_EDGE_MESSAGE = "未找到 Microsoft Edge。请安装 Windows 版 Microsoft Edge 后重新运行；查看记录、保存设置和导入旧记录仍可离线使用。"
+_EDGE_MESSAGE = "Microsoft Edge was not found. Install Microsoft Edge for Windows, then try again. History, saved settings and old-record import remain available offline."
 
 
 def application_root(explicit: Path | None = None) -> Path:
@@ -117,7 +117,7 @@ def _pause_after_menu() -> None:
     if sys.stdin is None or not sys.stdin.isatty():
         return
     try:
-        input("\n按回车关闭窗口……")
+        input("\nPress Enter to close this window...")
     except (EOFError, KeyboardInterrupt):
         pass
 
@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None, *, application_dir: Path | None = None) 
     try:
         if any(option in _DIAGNOSTICS for option in args):
             if len(args) != 1:
-                print("诊断选项请单独使用：--diagnose、--diagnose-driver 或 --diagnose-browser。", file=sys.stderr)
+                print("Use one diagnostic option by itself: --diagnose, --diagnose-driver or --diagnose-browser.", file=sys.stderr)
                 return 2
             return diagnose(root, args[0])
         parsed = cli._parser().parse_args(args)
@@ -141,13 +141,13 @@ def main(argv: list[str] | None = None, *, application_dir: Path | None = None) 
         return cli.main(args)
     except SystemExit as error:
         if error.code == 0:
-            print("\n便携版诊断：--diagnose（本地检查）、--diagnose-driver（驱动检查）、--diagnose-browser（空白浏览器检查）。")
+            print("\nPortable diagnostics: --diagnose (local checks), --diagnose-driver (driver check), --diagnose-browser (empty-profile browser check).")
         return error.code if isinstance(error.code, int) else 2
     except (EOFError, KeyboardInterrupt):
-        print("\n本次操作已停止。")
+        print("\nOperation stopped.")
         return 130
     except Exception:
-        print("\n程序未能完成本次操作。请重新解压完整测试包并检查目录权限，或将版本和诊断结果反馈给团队。", file=sys.stderr)
+        print("\nUnitflow could not complete this operation. Extract the full test package again and check directory permissions, or share the version and diagnostic results with the team.", file=sys.stderr)
         return 1
     finally:
         if not args:

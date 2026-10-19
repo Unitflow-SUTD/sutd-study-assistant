@@ -46,7 +46,7 @@ class DirectoryLock:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             handle.close()
-            raise failure(State.UNKNOWN, "BUSY", "另一个同步正在使用此目录，请等它结束。", True) from None
+            raise failure(State.UNKNOWN, "BUSY", "Another sync is using this folder. Wait for it to finish.", True) from None
         self.handle = handle
         return self
 
@@ -69,28 +69,28 @@ def response_status(response, base_url):
         except Exception:
             payload = None
         if isinstance(payload, dict) and payload.get("message") == "The Content Item does not support file attachments":
-            return ConnectionStatus(State.UNKNOWN, "ATTACHMENTS_UNSUPPORTED", "该条目类型不支持文件附件。")
+            return ConnectionStatus(State.UNKNOWN, "ATTACHMENTS_UNSUPPORTED", "This content type does not support file attachments.")
     if code == 401:
-        return ConnectionStatus(State.NEEDS_LOGIN, "SESSION_EXPIRED", "需要学校登录验证。")
+        return ConnectionStatus(State.NEEDS_LOGIN, "SESSION_EXPIRED", "School login is required.")
     if code == 403:
-        return ConnectionStatus(State.PERMISSION_DENIED, "ACCESS_DENIED", "学校拒绝访问，请检查课程权限。")
+        return ConnectionStatus(State.PERMISSION_DENIED, "ACCESS_DENIED", "The school denied access. Check your course permissions.")
     if code in (408, 429) or code >= 500:
-        return ConnectionStatus(State.NETWORK_ERROR, "SOURCE_UNAVAILABLE", "学校服务暂时不可用，请稍后重试。", True)
+        return ConnectionStatus(State.NETWORK_ERROR, "SOURCE_UNAVAILABLE", "The school service is temporarily unavailable. Try again later.", True)
     if 300 <= code < 400:
         location = response.headers.get("location", "").lower()
         if any(marker in location for marker in ("login", "/saml", "/sso", "ease.sutd.edu.sg")):
-            return ConnectionStatus(State.NEEDS_LOGIN, "LOGIN_REDIRECT", "需要学校登录验证。")
+            return ConnectionStatus(State.NEEDS_LOGIN, "LOGIN_REDIRECT", "School login is required.")
     if not 200 <= code < 300:
-        return ConnectionStatus(State.UNKNOWN, "SOURCE_RESPONSE", "学校接口返回了未识别的响应。", True)
+        return ConnectionStatus(State.UNKNOWN, "SOURCE_RESPONSE", "The school API returned an unrecognised response.", True)
     if urlsplit(response.url).netloc != urlsplit(base_url).netloc:
-        return ConnectionStatus(State.UNKNOWN, "UNEXPECTED_ORIGIN", "学校接口来源发生变化，已停止。")
+        return ConnectionStatus(State.UNKNOWN, "UNEXPECTED_ORIGIN", "The school API origin changed. The operation has stopped.")
     content_type = response.headers.get("content-type", "").lower()
     if "json" not in content_type:
         body = response.text()[:16384].lower()
         if any(marker in body for marker in ('name="password"', 'type="password"', "auth-saml/saml/login", "sso login", "loginpage")):
-            return ConnectionStatus(State.NEEDS_LOGIN, "LOGIN_PAGE", "学校返回了登录页面。")
-        return ConnectionStatus(State.UNKNOWN, "UNEXPECTED_CONTENT", "学校接口没有返回预期的数据。", True)
-    return ConnectionStatus(State.VALID, "OK", "学校会话可用。")
+            return ConnectionStatus(State.NEEDS_LOGIN, "LOGIN_PAGE", "The school returned a login page.")
+        return ConnectionStatus(State.UNKNOWN, "UNEXPECTED_CONTENT", "The school API did not return the expected data.", True)
+    return ConnectionStatus(State.VALID, "OK", "The school session is valid.")
 
 
 class SessionManager:
@@ -114,12 +114,12 @@ class SessionManager:
 
     def check_owner(self):
         if self._owner != threading.get_ident():
-            raise RuntimeError("SyncClient 必须在同一个 worker 内使用；只有 cancel() 可跨线程调用。")
+            raise RuntimeError("Use SyncClient in the same worker thread. Only cancel() may be called across threads.")
         self.check_cancelled()
 
     def check_cancelled(self):
         if self.cancel_event.is_set():
-            raise failure(State.UNKNOWN, "CANCELLED", "同步已取消。")
+            raise failure(State.UNKNOWN, "CANCELLED", "Sync cancelled.")
 
     def _launch(self, visible=False):
         self.check_owner()
@@ -144,14 +144,14 @@ class SessionManager:
             self._context_closed = False
             self.context.on("close", lambda *_: setattr(self, "_context_closed", True))
         except Exception:
-            raise failure(State.UNKNOWN, "BROWSER_UNAVAILABLE", "无法启动专属浏览器，请确认已安装 Edge，且没有其他同步占用它。", True) from None
+            raise failure(State.UNKNOWN, "BROWSER_UNAVAILABLE", "The Unitflow browser could not start. Check that Edge is installed and no other sync is using it.", True) from None
 
     def _json_once(self, url):
         self.check_owner()
         if self.context is None:
             self._launch()
         if self._context_closed:
-            raise failure(State.UNKNOWN, "BROWSER_CLOSED", "专属浏览器已关闭，请重新运行同步。", True)
+            raise failure(State.UNKNOWN, "BROWSER_CLOSED", "The Unitflow browser was closed. Run the sync again.", True)
         try:
             response = self.context.request.get(
                 url, timeout=self.settings.request_timeout_s * 1000,
@@ -159,7 +159,7 @@ class SessionManager:
             )
         except Exception:
             self._valid = False
-            raise failure(State.NETWORK_ERROR, "REQUEST_FAILED", "无法连接学校，请检查网络后重试。", True) from None
+            raise failure(State.NETWORK_ERROR, "REQUEST_FAILED", "Could not connect to the school. Check your network and try again.", True) from None
         try:
             status = response_status(response, self.settings.base_url)
             if status.state != State.VALID:
@@ -169,9 +169,9 @@ class SessionManager:
             try:
                 data = response.json()
             except Exception:
-                raise failure(State.UNKNOWN, "INVALID_JSON", "学校返回的数据无法识别。", True) from None
+                raise failure(State.UNKNOWN, "INVALID_JSON", "The school returned unrecognised data.", True) from None
             if not isinstance(data, dict):
-                raise failure(State.UNKNOWN, "INVALID_DATA", "学校接口的数据结构发生变化。")
+                raise failure(State.UNKNOWN, "INVALID_DATA", "The school API data format has changed.")
             return data
         finally:
             response.dispose()
@@ -180,9 +180,9 @@ class SessionManager:
         try:
             user = self._json_once(self.settings.base_url + "/learn/api/public/v1/users/me")
             if not isinstance(user.get("id"), str) or not user["id"]:
-                return ConnectionStatus(State.UNKNOWN, "INVALID_USER", "尚未获得有效的学校用户身份。")
+                return ConnectionStatus(State.UNKNOWN, "INVALID_USER", "A valid school user identity has not been obtained.")
             self._valid = True
-            return ConnectionStatus(State.VALID, "OK", "学校会话可用。")
+            return ConnectionStatus(State.VALID, "OK", "The school session is valid.")
         except SyncError as exc:
             if exc.status.code == "CANCELLED":
                 raise
@@ -204,7 +204,7 @@ class SessionManager:
                 os.fsync(handle.fileno())
             os.replace(temporary, self.settings.data_dir / "storage_state.json")
         except Exception:
-            self.on_progress(Progress("SESSION", message="登录态快照未能保存；现有快照已保留。"))
+            self.on_progress(Progress("SESSION", message="The session snapshot could not be saved. The existing snapshot was kept."))
         finally:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
@@ -219,7 +219,7 @@ class SessionManager:
                     raw = json.loads(path.read_text(encoding="utf-8"))
                     self.context.set_storage_state({"cookies": raw["cookies"], "origins": raw["origins"]})
                 except Exception:
-                    self.on_progress(Progress("SESSION", message="已保存的登录态不可恢复，将使用正常学校验证。"))
+                    self.on_progress(Progress("SESSION", message="The saved session could not be restored. Normal school authentication will be used."))
                 status = self.probe()
         if status.state == State.NEEDS_LOGIN and self.settings.interactive:
             return self.login()
@@ -238,7 +238,7 @@ class SessionManager:
             raise SyncError(status)
         if not self.settings.interactive:
             raise SyncError(status)
-        self.on_progress(Progress("WAITING_AUTH", message="请在专属 Edge 窗口完成学校登录及 MFA，完成后会自动继续。"))
+        self.on_progress(Progress("WAITING_AUTH", message="Complete school login and MFA in the Unitflow Edge window. The task will resume automatically."))
         self._launch(visible=True)
         page = self.context.pages[0] if self.context.pages else self.context.new_page()
         try:
@@ -250,18 +250,18 @@ class SessionManager:
         while time.monotonic() < deadline:
             self.check_cancelled()
             if self._context_closed or not self.context.pages:
-                raise failure(State.NEEDS_LOGIN, "LOGIN_CLOSED", "登录窗口已关闭，请重新运行。")
+                raise failure(State.NEEDS_LOGIN, "LOGIN_CLOSED", "The login window was closed. Run the task again.")
             status = self.probe()
             if status.state == State.VALID:
                 self._save_verified()
-                self.on_progress(Progress("SESSION", message="登录验证完成，继续原任务。"))
+                self.on_progress(Progress("SESSION", message="Authentication completed. Resuming your task."))
                 return status
             if status.state in (State.PERMISSION_DENIED, State.UNKNOWN):
                 raise SyncError(status)
             self.cancel_event.wait(2)
         if status.state == State.NETWORK_ERROR:
             raise SyncError(status)
-        raise failure(State.NEEDS_LOGIN, "LOGIN_TIMEOUT", "等待学校验证超时，请重试。", True)
+        raise failure(State.NEEDS_LOGIN, "LOGIN_TIMEOUT", "School authentication timed out. Try again.", True)
 
     def recover(self):
         """At most one coordinated reauthentication per client run."""
@@ -291,14 +291,14 @@ class SessionManager:
                     try:
                         self.context.close()
                     except Exception:
-                        self.on_progress(Progress("SESSION", message="专属浏览器已结束，关闭操作未能确认。"))
+                        self.on_progress(Progress("SESSION", message="The Unitflow browser session ended, but browser shutdown could not be confirmed."))
             finally:
                 try:
                     if self._playwright is not None:
                         try:
                             self._playwright.stop()
                         except Exception:
-                            self.on_progress(Progress("SESSION", message="浏览器驱动收尾未能确认。"))
+                            self.on_progress(Progress("SESSION", message="Browser driver cleanup could not be confirmed."))
                 finally:
                     self.context = self._playwright = None
                     self._owner = None

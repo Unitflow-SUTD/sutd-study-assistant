@@ -31,14 +31,14 @@ class Manifest:
             try:
                 loaded = json.loads(self.path.read_text(encoding="utf-8"))
                 if not isinstance(loaded, dict) or not isinstance(loaded.get("entries"), dict):
-                    raise ValueError("entries 必须是对象")
+                    raise ValueError("entries must be an object")
                 if not isinstance(loaded.get("runs", []), list):
-                    raise ValueError("runs 必须是列表")
+                    raise ValueError("runs must be a list")
                 if any(not isinstance(item, dict) for item in loaded["entries"].values()):
-                    raise ValueError("清单条目必须是对象")
+                    raise ValueError("manifest entries must be objects")
                 self.data.update(loaded)
             except Exception as exc:
-                raise ValueError(f"清单读取失败，已保留原文件，停止同步：{exc}") from exc
+                raise ValueError(f"The manifest could not be read. Sync stopped and the original file was kept: {exc}") from exc
         self.data.setdefault("version", 1)
         self.data.setdefault("entries", {})
         self.data.setdefault("runs", [])

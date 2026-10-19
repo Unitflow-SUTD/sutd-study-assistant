@@ -59,7 +59,11 @@ class Settings:
 
     def __post_init__(self) -> None:
         application_dir = Path(self.application_dir).expanduser().resolve()
-        output_dir = Path(self.output_dir).expanduser().resolve() if self.output_dir is not None else application_dir / "课程资料"
+        default_output = application_dir / "Course Materials"
+        previous_output = application_dir / "课程资料"
+        if not default_output.exists() and previous_output.is_dir():
+            default_output = previous_output
+        output_dir = Path(self.output_dir).expanduser().resolve() if self.output_dir is not None else default_output
         data_dir = Path(self.data_dir).expanduser().resolve() if self.data_dir is not None else application_dir / ".unitflow" / "edimension"
         if output_dir.is_relative_to(data_dir) or data_dir.is_relative_to(output_dir):
             raise ValueError("output_dir and data_dir must be separate, non-nested directories")

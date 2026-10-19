@@ -188,6 +188,8 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0].report.status, "FAILED")
         self.assertEqual(results[0].report.connection_status.state, ConnectionState.NEEDS_LOGIN)
+        self.assertIn("School login is required", results[0].report.connection_status.message)
+        self.assertNotRegex(results[0].report.connection_status.message, r"[\u4e00-\u9fff]")
         self.assertEqual(self.records()[-1]["connectionState"], "NEEDS_LOGIN")
         self.assertEqual(len(FakeClient.instances), 1)
 

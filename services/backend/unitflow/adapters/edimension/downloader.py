@@ -67,7 +67,7 @@ def _cancelled(dl: dict) -> bool:
 
 def _check_cancelled(dl: dict) -> None:
     if _cancelled(dl):
-        raise DownloadFailure("cancelled", "下载已取消", status="cancelled")
+        raise DownloadFailure("cancelled", "Download cancelled", status="cancelled")
 
 
 def _wait(delay: float, dl: dict) -> None:
@@ -106,10 +106,10 @@ def _response_prefix(response, dest: Path, dl: dict) -> bytes:
     if is_html:
         body = prefix.lower()
         if any(marker in body for marker in LOGIN_BODY_MARKERS) or PASSWORD_INPUT_RE.search(body):
-            raise DownloadFailure("login_page", "学校返回了登录页面", status="auth-required",
+            raise DownloadFailure("login_page", "The school returned a login page", status="auth-required",
                                   http_status=getattr(response, "status", 200))
         if dest.suffix.lower() not in (".html", ".htm"):
-            raise DownloadFailure("unexpected_html", "附件响应为未预期的 HTML 页面",
+            raise DownloadFailure("unexpected_html", "The attachment response is an unexpected HTML page",
                                   status="unexpected-content", http_status=getattr(response, "status", 200))
     return prefix
 
@@ -127,7 +127,7 @@ def _origin(url: str) -> tuple[str, str, int]:
             raise ValueError
         return parsed.scheme, parsed.hostname.lower(), port
     except ValueError:
-        raise DownloadFailure("invalid_download_url", "附件地址不是有效的 HTTP/HTTPS 地址") from None
+        raise DownloadFailure("invalid_download_url", "The attachment URL is not a valid HTTP/HTTPS address") from None
 
 
 def _without_private_headers(headers: dict) -> dict:
@@ -141,7 +141,7 @@ class SafeDownloadRedirectHandler(urllib.request.HTTPRedirectHandler):
         try:
             source, target = _origin(req.full_url), _origin(newurl)
             if source[0] == "https" and target[0] == "http":
-                raise DownloadFailure("insecure_redirect", "拒绝从 HTTPS 降级到 HTTP 的附件重定向")
+                raise DownloadFailure("insecure_redirect", "An attachment redirect from HTTPS to HTTP was rejected")
         except DownloadFailure:
             if fp is not None:
                 fp.close()
@@ -203,7 +203,7 @@ def _sidecar(source: Path, dest: Path, label: str, digest: str) -> Path:
                 target.flush()
                 os.fsync(target.fileno())
             if file_hash(staged) != digest:
-                raise RuntimeError("保留旧版时原文件发生变化，已停止更新")
+                raise RuntimeError("The original file changed while keeping the previous version. The update has stopped")
         except Exception:
             staged.unlink(missing_ok=True)
             raise
@@ -219,7 +219,7 @@ def _sidecar(source: Path, dest: Path, label: str, digest: str) -> Path:
                 return candidate
             except FileExistsError:
                 continue
-        raise RuntimeError("版本副本命名冲突过多，原文件已保留")
+        raise RuntimeError("Too many version-copy filename conflicts. The original file was kept")
     finally:
         if copied:
             staged.unlink(missing_ok=True)
@@ -273,14 +273,14 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
             code = exc.code
             exc.close()
             raise DownloadFailure("http_unauthorized" if code == 401 else "http_forbidden",
-                                  "学校要求重新核对认证或访问权限", status="auth-required",
+                                  "The school requires authentication or access permissions to be checked again", status="auth-required",
                                   http_status=code) from None
         if exc.code != 304:
             raise
         exc.close()
         _check_cancelled(dl)
         if not trusted or not dest.exists() or file_hash(dest) != initial_hash:
-            raise RuntimeError("收到 304 时本地文件已变化，已保留原文件，请重试")
+            raise RuntimeError("The local file changed before the 304 response. The original file was kept; try again")
         return {"status": "unchanged", "sha256": initial_hash,
                 "size_bytes": dest.stat().st_size, "size": human_size(dest.stat().st_size),
                 "etag": baseline.get("etag", ""), "last_modified": baseline.get("last_modified", "")}
@@ -289,7 +289,7 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
     try:
         with response:
             if getattr(response, "status", 200) == 206 or response.headers.get("Content-Range") is not None:
-                raise DownloadFailure("unexpected_partial_response", "未请求分片却收到部分附件响应，已停止保存",
+                raise DownloadFailure("unexpected_partial_response", "The server returned a partial attachment without a range request. Saving stopped",
                                       status="unexpected-content", http_status=getattr(response, "status", 200))
             prefix = _response_prefix(response, dest, dl)
             descriptor, part_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".part", dir=dest.parent)
@@ -312,10 +312,10 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
                 handle.flush()
                 os.fsync(handle.fileno())
             if written < min_bytes:
-                raise DownloadFailure("file_too_small", "附件小于配置的最小文件大小")
+                raise DownloadFailure("file_too_small", "The attachment is smaller than the configured minimum file size")
             expected = response.headers.get("Content-Length")
             if expected and written != int(expected):
-                raise DownloadFailure("incomplete_download", "附件响应未完整下载", retryable=True)
+                raise DownloadFailure("incomplete_download", "The attachment response was not downloaded completely", retryable=True)
             remote_hash = digest.hexdigest()
             info = {"sha256": remote_hash, "size_bytes": written, "size": human_size(written),
                     "etag": response.headers.get("ETag", ""),
@@ -331,7 +331,7 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
                     "local_sha256": current_hash, "remote_sha256": remote_hash,
                     "remote_size_bytes": written, "remote_etag": info["etag"],
                     "remote_last_modified": info["last_modified"],
-                    "reason": "本地已有修改" if baseline.get("sha256") else "已有文件尚无可信基线"}
+                    "reason": "The local file has edits" if baseline.get("sha256") else "The existing file has no trusted baseline"}
         if current_hash is not None:
             _check_cancelled(dl)
             try:
@@ -339,7 +339,7 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
             except OSError:
                 conflict = _remote_sidecar(part, dest, remote_hash, baseline)
                 return {"status": "conflict", "conflict_path": str(conflict),
-                        "remote_sha256": remote_hash, "reason": "原文件被占用，已保留原件"}
+                        "remote_sha256": remote_hash, "reason": "The original file is in use and was kept"}
             if os.name == "nt":
                 # 原文件内容已经保存在 previous；新同名文件绝不会被替换。
                 def restore_previous():
@@ -358,7 +358,7 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
                     conflict = _remote_sidecar(part, dest, remote_hash, baseline)
                     return {"status": "conflict", "conflict_path": str(conflict),
                             "previous_path": str(previous) if previous.exists() else "",
-                            "remote_sha256": remote_hash, "reason": "更新期间本地文件发生变化，已保留"}
+                            "remote_sha256": remote_hash, "reason": "The local file changed during the update and was kept"}
                 try:
                     part.rename(dest)
                 except OSError:
@@ -366,12 +366,12 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
                     conflict = _remote_sidecar(part, dest, remote_hash, baseline)
                     return {"status": "conflict", "conflict_path": str(conflict),
                             "previous_path": str(previous) if previous.exists() else "",
-                            "remote_sha256": remote_hash, "reason": "新版本发布受阻，已保留原件和远程副本"}
+                            "remote_sha256": remote_hash, "reason": "The new version could not be saved. The original and remote copy were kept"}
             else:
                 if file_hash(dest) != current_hash:
                     conflict = _remote_sidecar(part, dest, remote_hash, baseline)
                     return {"status": "conflict", "conflict_path": str(conflict),
-                            "remote_sha256": remote_hash, "reason": "替换前本地文件发生变化"}
+                            "remote_sha256": remote_hash, "reason": "The local file changed before replacement"}
                 part.replace(dest)
             return {**info, "status": "updated", "previous_path": str(previous)}
         # Windows rename 不覆盖已有目标：检查后用户新建同名文件也安全。
@@ -384,7 +384,7 @@ def fetch_once(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | N
         except FileExistsError:
             conflict = _remote_sidecar(part, dest, remote_hash, baseline)
             return {"status": "conflict", "conflict_path": str(conflict),
-                    "remote_sha256": remote_hash, "reason": "下载期间出现同名本地文件"}
+                    "remote_sha256": remote_hash, "reason": "A local file with the same name appeared during the download"}
         return {**info, "status": "downloaded"}
     finally:
         if part is not None:
@@ -398,7 +398,7 @@ def fetch(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | None =
     returned metadata. No exception text, source URL or request headers escape.
     """
     retries = max(1, int(dl.get("retries", 3)))
-    last_info = {"status": "failed", "error_code": "download_failed", "error": "附件下载失败"}
+    last_info = {"status": "failed", "error_code": "download_failed", "error": "Attachment download failed"}
     gate = dl.get("_request_gate")
 
     for attempt in range(1, retries + 1):
@@ -407,7 +407,7 @@ def fetch(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | None =
             _check_cancelled(dl)
             if gate is not None and not gate.before_attempt():
                 _check_cancelled(dl)
-                raise DownloadFailure("batch_auth_paused", "本批次正在统一核验会话", status="auth-required")
+                raise DownloadFailure("batch_auth_paused", "The session is being checked for this batch", status="auth-required")
             return True, fetch_once(url, dest, headers, dl, baseline)
         except DownloadFailure as exc:
             last_info, retryable = exc.info, exc.retryable
@@ -419,19 +419,19 @@ def fetch(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | None =
                 gate.defer(after if after is not None else retry_delay)
             exc.close()
             last_info = {"status": "failed", "error_code": "http_error",
-                         "http_status": code, "error": "附件服务器返回错误响应"}
+                         "http_status": code, "error": "The attachment server returned an error response"}
             retryable = code in (408, 429) or 500 <= code < 600
         except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException):
-            last_info = {"status": "failed", "error_code": "network_error", "error": "附件请求发生网络错误"}
+            last_info = {"status": "failed", "error_code": "network_error", "error": "The attachment request encountered a network error"}
             retryable = True
         except OSError:
-            last_info = {"status": "failed", "error_code": "file_io_error", "error": "无法读写附件文件"}
+            last_info = {"status": "failed", "error_code": "file_io_error", "error": "The attachment file could not be read or written"}
             retryable = False
         except (ValueError, TypeError, OverflowError):
-            last_info = {"status": "failed", "error_code": "invalid_response", "error": "附件响应或下载参数无效"}
+            last_info = {"status": "failed", "error_code": "invalid_response", "error": "The attachment response or download parameters are invalid"}
             retryable = False
         except Exception:
-            last_info = {"status": "failed", "error_code": "download_failed", "error": "附件下载失败"}
+            last_info = {"status": "failed", "error_code": "download_failed", "error": "Attachment download failed"}
             retryable = False
         if gate is not None and last_info.get("status") == "auth-required":
             gate.pause_auth()
@@ -470,7 +470,7 @@ def fetch_all(jobs, headers: dict, dl: dict, on_done) -> list:
             try:
                 ok, info = future.result()
             except Exception:
-                ok, info = False, {"status": "failed", "error_code": "download_failed", "error": "附件下载失败"}
+                ok, info = False, {"status": "failed", "error_code": "download_failed", "error": "Attachment download failed"}
             results.append((url, dest, ok, info))
             on_done(url, dest, ok, info, meta)
     return results
@@ -480,4 +480,4 @@ def summarize(results: list) -> str:
     complete = sum(1 for _, _, good, info in results if good and info.get("status") != "conflict")
     conflicts = sum(1 for _, _, good, info in results if good and info.get("status") == "conflict")
     bad = sum(1 for _, _, good, _ in results if not good)
-    return f"完成核查/下载 {complete} 个，冲突 {conflicts} 个，失败 {bad} 个"
+    return f"Checked/downloaded: {complete}; conflicts: {conflicts}; failed: {bad}"

@@ -40,6 +40,7 @@ class AttachmentDownloadTests(unittest.TestCase):
         ok, info = self.download()
         self.assertTrue(ok)
         self.assertEqual(info["status"], "conflict")
+        self.assertNotRegex(info["reason"], r"[\u4e00-\u9fff]")
         return info
 
     def test_complete_response_is_downloaded(self):
@@ -55,6 +56,8 @@ class AttachmentDownloadTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(info["error_code"], "unexpected_partial_response")
         self.assertEqual(info["status"], "unexpected-content")
+        self.assertIn("partial attachment", info["error"])
+        self.assertNotRegex(info["error"], r"[\u4e00-\u9fff]")
         self.assertFalse(self.dest.exists())
         self.assertEqual(list(self.folder.glob("*.part")), [])
 

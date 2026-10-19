@@ -151,7 +151,44 @@ class SavedCommandTests(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             code = cli.main(["history", "--data-dir", str(self.state)])
         self.assertEqual(code, 0)
-        self.assertIn("需要学校登录", output.getvalue())
+        self.assertIn("School sign-in is required", output.getvalue())
+
+    def test_help_and_saved_menu_are_english_without_school_requests(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as stopped:
+            cli._parser().parse_args(["--help"])
+        self.assertEqual(stopped.exception.code, 0)
+        self.assertIn("Download and organise eDimension course materials", output.getvalue())
+        self.assertNotRegex(output.getvalue(), r"[\u4e00-\u9fff]")
+
+        SyncJob(("invented-course",), self.output).save(self.state / "sync-job.json")
+        prompts = []
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=lambda message: prompts.append(message) or "0"):
+            with patch("unitflow.adapters.edimension.service.SyncClient") as client:
+                with contextlib.redirect_stdout(output):
+                    code = cli.main(["--data-dir", str(self.state), "--output", str(self.output)])
+        self.assertEqual(code, 0)
+        client.assert_not_called()
+        self.assertIn("Download settings", "".join(prompts))
+        self.assertNotRegex(output.getvalue() + "".join(prompts), r"[\u4e00-\u9fff]")
+
+    def test_english_progress_preserves_unicode_file_name_and_translates_status(self):
+        from unitflow.adapters.edimension.models import Progress
+
+        for separator in (": ", "："):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                cli._progress(Progress("download", 1, 2, f"downloaded{separator}课程说明.pdf"))
+            self.assertIn("Downloading materials 1/2", output.getvalue())
+            self.assertIn("Downloaded: 课程说明.pdf", output.getvalue())
+
+    def test_course_selection_still_accepts_chinese_comma(self):
+        from unitflow.adapters.edimension.models import Course
+
+        courses = (Course("first", "First"), Course("second", "第二门课程"))
+        with patch("builtins.input", return_value="2，1，2"):
+            self.assertEqual(cli._select_courses(courses), ("second", "first"))
 
 
 if __name__ == "__main__":

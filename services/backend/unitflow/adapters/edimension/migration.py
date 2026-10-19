@@ -33,7 +33,7 @@ def _key(path):
 def _no_links(path):
     for node in (path, *path.parents):
         if node.is_symlink() or getattr(node, "is_junction", lambda: False)():
-            raise _failure("UNSAFE_PATH", "迁移路径经过链接或目录联接，已停止。")
+            raise _failure("UNSAFE_PATH", "The migration path uses a link or directory junction. The operation has stopped.")
 
 
 def _contained(value, root, *, file=False):
@@ -42,9 +42,9 @@ def _contained(value, root, *, file=False):
     resolved = path.resolve()
     if (not path.is_absolute() or not path.is_relative_to(root)
             or not resolved.is_relative_to(root) or resolved == root):
-        raise _failure("UNSAFE_PATH", "迁移文件超出已选择的资料目录，已停止。")
+        raise _failure("UNSAFE_PATH", "A migration file is outside the selected material folder. The operation has stopped.")
     if path.exists() and file and not path.is_file():
-        raise _failure("UNSAFE_PATH", "迁移记录指向非普通文件，已停止。")
+        raise _failure("UNSAFE_PATH", "A migration record points to a non-regular file. The operation has stopped.")
     return resolved
 
 
@@ -60,7 +60,7 @@ def _copy_verified(source, target):
         os.fsync(handle.fileno())
     _no_links(source)
     if file_hash(source) != digest or file_hash(target) != digest:
-        raise _failure("MIGRATION_SOURCE_CHANGED", "复制期间原文件发生变化，已停止并保留原件。")
+        raise _failure("MIGRATION_SOURCE_CHANGED", "The source file changed while being copied. The operation stopped and the original was kept.")
     return digest
 
 
@@ -77,7 +77,7 @@ def _publish_copy(source, destination):
     digest = file_hash(source)
     if destination.exists():
         if file_hash(destination) != digest:
-            raise _failure("MIGRATION_CONFLICT", "新旧分类路径存在不同内容，已保留两处文件并停止。")
+            raise _failure("MIGRATION_CONFLICT", "The old and new classification paths contain different files. Both were kept and the operation stopped.")
         return
     destination.parent.mkdir(parents=True, exist_ok=True)
     _no_links(destination)
@@ -91,7 +91,7 @@ def _publish_copy(source, destination):
         except FileExistsError:
             _no_links(destination)
             if not destination.is_file() or file_hash(destination) != digest:
-                raise _failure("MIGRATION_CONFLICT", "迁移目标出现不同内容，已保留原件并停止。") from None
+                raise _failure("MIGRATION_CONFLICT", "Different content appeared at the migration destination. The original was kept and the operation stopped.") from None
     finally:
         temporary.unlink(missing_ok=True)
 
@@ -109,21 +109,21 @@ def relocate_planned_file(item, manifest, settings) -> None:
         destination = _contained(item.destination, settings.output_dir, file=True)
         entry = manifest.entry(item.attachment.url)
         if not entry or _key(entry.get("output_root", "")) != _key(settings.output_dir):
-            raise _failure("MIGRATION_UNREGISTERED", "旧分类路径未登记为当前附件，已停止。")
+            raise _failure("MIGRATION_UNREGISTERED", "The old classification path is not registered to this attachment. The operation has stopped.")
         for field in ("course_id", "content_id", "attachment_id"):
             if entry.get(field) and entry[field] != getattr(item.attachment, field):
-                raise _failure("MIGRATION_UNREGISTERED", "本地迁移记录对应其他附件来源，已停止。")
+                raise _failure("MIGRATION_UNREGISTERED", "The local migration record belongs to a different attachment source. The operation has stopped.")
         registered = _contained(entry.get("local_path", ""), settings.output_dir, file=True)
         if _key(registered) == _key(destination):
             if not destination.is_file():
-                raise _failure("MIGRATION_SOURCE_MISSING", "已迁移的目标文件不在原位，请重新预览后再同步。")
+                raise _failure("MIGRATION_SOURCE_MISSING", "The migrated file is no longer at its recorded destination. Preview again before syncing.")
             # Auth recovery and request gates may prepare the same frozen item
             # again. Its old backup must never overwrite edits at the new path.
             return
         if _key(registered) != _key(source):
-            raise _failure("MIGRATION_UNREGISTERED", "旧分类路径未登记为当前附件，已停止。")
+            raise _failure("MIGRATION_UNREGISTERED", "The old classification path is not registered to this attachment. The operation has stopped.")
         if not source.is_file():
-            raise _failure("MIGRATION_SOURCE_MISSING", "原分类文件已不存在，请重新预览后再同步。")
+            raise _failure("MIGRATION_SOURCE_MISSING", "The original classified file no longer exists. Preview again before syncing.")
         previous_entry = deepcopy(entry)
         _publish_copy(source, destination)
         manifest.record(item.attachment.url, local_path=str(destination), output_root=str(settings.output_dir),
@@ -137,7 +137,7 @@ def relocate_planned_file(item, manifest, settings) -> None:
     except SyncError:
         raise
     except (OSError, ValueError, TypeError):
-        raise _failure("MIGRATION_FAILED", "分类迁移未完成，原文件和原同步记录已保留。") from None
+        raise _failure("MIGRATION_FAILED", "Classification migration did not finish. Original files and sync records were kept.") from None
 
 
 def _empty_target(directory):
@@ -145,7 +145,7 @@ def _empty_target(directory):
     if not directory.exists():
         return
     if not directory.is_dir():
-        raise _failure("MIGRATION_TARGET_NOT_EMPTY", "导入目标已存在资料，请选择空目录。")
+        raise _failure("MIGRATION_TARGET_NOT_EMPTY", "The import destination already contains materials. Choose an empty folder.")
     for child in directory.iterdir():
         _no_links(child)
         if child.name == ".unitflow-sync.lock" and child.is_file():
@@ -155,7 +155,7 @@ def _empty_target(directory):
             if all(node.name == ".unitflow-sync.lock" and node.is_file() and not node.is_symlink()
                    for node in remaining):
                 continue
-        raise _failure("MIGRATION_TARGET_NOT_EMPTY", "导入目标已有资料或配置，已停止，原数据保持不变。")
+        raise _failure("MIGRATION_TARGET_NOT_EMPTY", "The import destination already contains materials or configuration. The operation stopped and existing data was kept.")
 
 
 def _opaque_copy(source, target):
@@ -165,7 +165,7 @@ def _opaque_copy(source, target):
         target.mkdir(parents=True, exist_ok=True)
         return sum(_opaque_copy(child, target / child.name) for child in source.iterdir())
     if not source.is_file():
-        raise _failure("UNSAFE_PATH", "旧私有目录包含非普通文件，已停止。")
+        raise _failure("UNSAFE_PATH", "The old private folder contains a non-regular file. The operation has stopped.")
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, target)
     return 1
@@ -178,7 +178,7 @@ def _publish_tree(staging, target, published):
         destination = target / child.name
         _no_links(destination)
         if destination.exists():
-            raise _failure("MIGRATION_TARGET_NOT_EMPTY", "导入目标出现新文件，已停止以保留原数据。")
+            raise _failure("MIGRATION_TARGET_NOT_EMPTY", "A new file appeared at the import destination. The operation stopped to keep existing data.")
         if child.is_dir():
             child.rename(destination)
         else:
@@ -208,12 +208,12 @@ def _legacy_metadata(source):
     _no_links(config_path)
     _no_links(manifest_path)
     if not config_path.is_file() and not manifest_path.is_file():
-        raise _failure("MIGRATION_SOURCE_INVALID", "所选目录没有可识别的 Unitflow 配置或清单。")
+        raise _failure("MIGRATION_SOURCE_INVALID", "The selected folder has no recognised Unitflow configuration or manifest.")
     job = None
     if config_path.is_file():
         raw_job = json.loads(config_path.read_text(encoding="utf-8"))
         if not isinstance(raw_job, dict) or not isinstance(raw_job.get("outputDir"), str):
-            raise _failure("MIGRATION_SOURCE_INVALID", "旧同步配置不能确认资料目录，已停止。")
+            raise _failure("MIGRATION_SOURCE_INVALID", "The old sync configuration does not identify the material folder. The operation has stopped.")
         # Check the original spelling before SyncJob resolves aliases/junctions.
         _no_links(Path(raw_job["outputDir"]))
         job = SyncJob.load(config_path)
@@ -223,10 +223,10 @@ def _legacy_metadata(source):
         roots = {entry.get("output_root") for entry in entries if isinstance(entry.get("output_root"), str)}
         course_ids = {entry.get("course_id") for entry in entries if isinstance(entry.get("course_id"), str)}
         if not entries or len(roots) != 1 or not course_ids or not all(entry.get("course_id") for entry in entries):
-            raise _failure("MIGRATION_SOURCE_INVALID", "旧清单缺少明确的 Unitflow 课程或资料目录，请勿猜测导入。")
+            raise _failure("MIGRATION_SOURCE_INVALID", "The old manifest does not identify Unitflow courses or a material folder. Confirm the source before importing.")
         output = Path(next(iter(roots)))
         if not output.is_absolute():
-            raise _failure("MIGRATION_SOURCE_INVALID", "旧资料目录必须是明确的绝对路径。")
+            raise _failure("MIGRATION_SOURCE_INVALID", "The old material folder must be specified as an absolute path.")
         _no_links(output)
         job = SyncJob(tuple(sorted(course_ids)), output)
     _no_links(job.output_dir)
@@ -245,13 +245,13 @@ def import_legacy(settings, source_data_dir) -> dict:
         source = Path(source_data_dir).expanduser()
         _no_links(source)
         if not source.is_absolute() or not source.is_dir():
-            raise _failure("MIGRATION_SOURCE_INVALID", "请明确选择已有的 Unitflow 私有目录。")
+            raise _failure("MIGRATION_SOURCE_INVALID", "Explicitly select an existing Unitflow private folder.")
         source = source.resolve()
         if not (source / "sync-job.json").exists() and not (source / "manifest.json").exists():
-            raise _failure("MIGRATION_SOURCE_INVALID", "所选目录没有可识别的 Unitflow 配置或清单。")
+            raise _failure("MIGRATION_SOURCE_INVALID", "The selected folder has no recognised Unitflow configuration or manifest.")
         for target in (settings.data_dir, settings.output_dir):
             if target.is_relative_to(source) or source.is_relative_to(target):
-                raise _failure("MIGRATION_OVERLAP", "新旧私有目录或资料目录不能互相包含。")
+                raise _failure("MIGRATION_OVERLAP", "The old and new private or material folders must not contain one another.")
             _empty_target(target)
         with ExitStack() as locks:
             locks.enter_context(DirectoryLock(source))
@@ -259,10 +259,10 @@ def import_legacy(settings, source_data_dir) -> dict:
             job, original = _legacy_metadata(source)
             old_output = job.output_dir
             if source.is_relative_to(old_output) or old_output.is_relative_to(source):
-                raise _failure("MIGRATION_OVERLAP", "旧私有目录与旧资料目录不能互相包含，已停止。")
+                raise _failure("MIGRATION_OVERLAP", "The old private and material folders must not contain one another. The operation has stopped.")
             for target in (settings.data_dir, settings.output_dir):
                 if target.is_relative_to(old_output) or old_output.is_relative_to(target):
-                    raise _failure("MIGRATION_OVERLAP", "新旧资料目录不能互相包含，已停止。")
+                    raise _failure("MIGRATION_OVERLAP", "The old and new material folders must not contain one another. The operation has stopped.")
             if old_output.exists():
                 locks.enter_context(DirectoryLock(old_output))
             locks.enter_context(DirectoryLock(settings.data_dir))
@@ -282,7 +282,7 @@ def import_legacy(settings, source_data_dir) -> dict:
                 missing = 0
                 for url, entry in migrated.data["entries"].items():
                     if entry.get("output_root") and _key(entry["output_root"]) != _key(old_output):
-                        raise _failure("UNSAFE_PATH", "旧清单包含其他资料目录，已停止，未扩大导入范围。")
+                        raise _failure("UNSAFE_PATH", "The old manifest includes a different material folder. The operation stopped without expanding the import scope.")
                     for field in ("local_path", "conflict_path", "previous_path"):
                         value = entry.get(field)
                         if not value:
@@ -292,7 +292,7 @@ def import_legacy(settings, source_data_dir) -> dict:
                         key = _key(relative)
                         if field == "local_path":
                             if key in local_owners and local_owners[key] != url:
-                                raise _failure("MIGRATION_CONFLICT", "不同附件登记了同一个本地文件，已停止。")
+                                raise _failure("MIGRATION_CONFLICT", "Different attachments are registered to the same local file. The operation has stopped.")
                             local_owners[key] = url
                         entry[field] = str(settings.output_dir / relative)
                         if path.is_file():
@@ -325,4 +325,4 @@ def import_legacy(settings, source_data_dir) -> dict:
         raise
     except (OSError, ValueError, TypeError):
         _rollback(published)
-        raise _failure("MIGRATION_FAILED", "导入未完成，旧目录保持不变；请检查目标目录后再明确重试。") from None
+        raise _failure("MIGRATION_FAILED", "Import did not finish. The old folder was kept unchanged. Check the destination folder before explicitly retrying.") from None

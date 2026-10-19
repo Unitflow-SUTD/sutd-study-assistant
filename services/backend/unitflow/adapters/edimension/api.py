@@ -14,7 +14,7 @@ from .session import failure
 
 def identifier(value):
     if not isinstance(value, str) or not value or len(value) > 512:
-        raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "学校接口缺少有效的来源编号。")
+        raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "The school API did not provide a valid source ID.")
     return quote(value, safe="")
 
 
@@ -38,21 +38,21 @@ class UltraApi:
                     or parsed.username or parsed.password or parsed.fragment
                     or not parsed.path.startswith("/learn/api/") or url in visited
                     or len(visited) >= 1000):
-                raise failure(State.UNKNOWN, "UNSAFE_PAGINATION", "学校分页链接异常，已停止扫描。")
+                raise failure(State.UNKNOWN, "UNSAFE_PAGINATION", "Scanning stopped because the school returned an unsafe pagination link.")
             visited.add(url)
             data = self.session.json(url)
             batch = data.get("results")
             if not isinstance(batch, list) or any(not isinstance(row, dict) for row in batch):
-                raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "学校列表的数据结构发生变化。")
+                raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "The school API list format has changed.")
             rows.extend(batch)
             paging = data.get("paging") or {}
             if not isinstance(paging, dict):
-                raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "学校分页数据无法识别。")
+                raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "The school API returned unrecognised pagination data.")
             next_page = paging.get("nextPage")
             if isinstance(next_page, dict):
                 next_page = next_page.get("href")
             if next_page is not None and not isinstance(next_page, str):
-                raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "学校分页地址无法识别。")
+                raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "The school API returned an unrecognised pagination URL.")
             url = urljoin(url, next_page) if next_page else ""
         return rows
 
@@ -82,7 +82,7 @@ class UltraApi:
     def discover(self, courses):
         refs, seen = [], set()
         for course in courses:
-            self.session.on_progress(Progress("DISCOVERING", message=f"扫描课程：{course.name}"))
+            self.session.on_progress(Progress("DISCOVERING", message=f"Scanning course: {course.name}"))
             cid = identifier(course.id)
             try:
                 items = self._results(f"{self.api}/courses/{cid}/contents?recursive=true")
@@ -99,7 +99,7 @@ class UltraApi:
                 self.session.check_cancelled()
                 handler = item.get("contentHandler") or {}
                 if not isinstance(handler, dict):
-                    raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "学校内容类型无法识别。")
+                    raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "The school API returned an unrecognised content type.")
                 kind = text(handler.get("id"))
                 if kind == "resource/x-bb-folder":
                     continue
@@ -131,7 +131,7 @@ class UltraApi:
                     aid = identifier(attachment.get("id"))
                     name = text(attachment.get("fileName")).strip()
                     if not name:
-                        raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "学校附件缺少文件名，已停止以免遗漏。")
+                        raise failure(State.UNKNOWN, "SOURCE_SCHEMA", "Scanning stopped because a school attachment has no filename.")
                     key = (course.id, item["id"], attachment["id"])
                     if key in seen:
                         continue

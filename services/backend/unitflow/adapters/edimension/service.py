@@ -43,7 +43,7 @@ class SyncClient:
 
     def __enter__(self):
         if self._used:
-            raise RuntimeError("每次运行请创建新的 SyncClient。")
+            raise RuntimeError("Create a new SyncClient for each run.")
         self._session.__enter__()
         self._active = True
         self._used = True
@@ -57,7 +57,7 @@ class SyncClient:
 
     def _check(self):
         if not self._active:
-            raise RuntimeError("请在 with SyncClient(...) as client 内调用。")
+            raise RuntimeError("Call this inside with SyncClient(...) as client.")
         self._session.check_owner()
 
     def cancel(self):
@@ -79,9 +79,9 @@ class SyncClient:
         path = Path(path)
         resolved = path.resolve()
         if not resolved.is_relative_to(root) or resolved == root or path.is_symlink():
-            raise failure(State.UNKNOWN, "UNSAFE_PATH", "目标文件超出资料目录或经过不安全的链接，已停止。")
+            raise failure(State.UNKNOWN, "UNSAFE_PATH", "The destination is outside the material folder or uses an unsafe link. The operation has stopped.")
         if path.exists() and not path.is_file():
-            raise failure(State.UNKNOWN, "INVALID_DESTINATION", "附件目标被同名目录占用，请调整后重试。")
+            raise failure(State.UNKNOWN, "INVALID_DESTINATION", "A folder already uses the attachment's destination name. Change it and try again.")
         return path
 
     def _load_manifest(self):
@@ -89,25 +89,25 @@ class SyncClient:
             try:
                 self._manifest = Manifest(self.settings.data_dir / "manifest.json")
             except ValueError:
-                raise failure(State.UNKNOWN, "MANIFEST_UNREADABLE", "下载清单无法读取，已停止并保留原文件。") from None
+                raise failure(State.UNKNOWN, "MANIFEST_UNREADABLE", "The download manifest could not be read. Sync stopped and the original file was kept.") from None
         return self._manifest
 
     def plan(self, course_ids: Sequence[str]):
         self._check()
         if isinstance(course_ids, (str, bytes)) or not course_ids or any(not isinstance(cid, str) or not cid for cid in course_ids):
-            raise ValueError("请提供至少一个确切的课程 ID 列表。")
+            raise ValueError("Provide an explicit list containing at least one course ID.")
         selected_ids = tuple(sorted(set(course_ids)))
         if self._plan is not None and self._selection == selected_ids:
             return self._plan
         courses = {course.id: course for course in self.list_courses()}
         if any(cid not in courses for cid in selected_ids):
-            raise failure(State.PERMISSION_DENIED, "COURSE_NOT_SELECTED", "所选课程不在当前账号的课程列表中。")
+            raise failure(State.PERMISSION_DENIED, "COURSE_NOT_SELECTED", "A selected course is not in the current account's course list.")
         self._api.errors.clear()
         refs = self._api.discover([courses[cid] for cid in selected_ids])
         manifest = self._load_manifest()
         self._session.check_cancelled()
         self._plan, self._selection = plan_downloads(refs, manifest, self.settings), selected_ids
-        self._notify(Progress("PLANNED", total=len(self._plan), message=f"已规划 {len(self._plan)} 个附件。"))
+        self._notify(Progress("PLANNED", total=len(self._plan), message=f"Planned {len(self._plan)} attachment(s)."))
         return self._plan
 
     def _prepare_download(self, item, manifest):
@@ -157,14 +157,14 @@ class SyncClient:
 
             def recover():
                 self._session.check_cancelled()
-                self._notify(Progress("SESSION", len(results), len(items), "附件需要验证，正在统一检查会话。"))
+                self._notify(Progress("SESSION", len(results), len(items), "An attachment requires authentication. Checking the session for this batch."))
                 return self._session.recover()
 
             with DirectoryLock(self.settings.output_dir):
                 run_downloads(items, self.settings.download_concurrency, self._cancel_event,
                               lambda item: self._prepare_download(item, manifest), complete, recover,
                               lambda _remaining: self._notify(Progress("RETRY_WAIT", len(results), len(items),
-                                                                       "学校暂时限制请求，等待后继续。")))
+                                                                       "The school is temporarily limiting requests. Waiting before continuing.")))
             fatal_errors = any(error.get("fatal", True) for error in errors)
             failures = any(result.status in ("failed", "unexpected-content", "auth-required") for result in results)
             conflicts = any(result.status == "conflict" for result in results)
@@ -184,20 +184,20 @@ class SyncClient:
             self.cancel()
             status = "CANCELLED"
         except OSError:
-            errors.append({"stage": "STORAGE", "code": "FILE_IO_ERROR", "message": "无法写入同步记录，已下载文件保留。", "fatal": True})
+            errors.append({"stage": "STORAGE", "code": "FILE_IO_ERROR", "message": "The sync record could not be written. Downloaded files have been kept.", "fatal": True})
             status = "PARTIAL" if results else "FAILED"
         finally:
             if self._manifest is not None:
                 try:
                     self._manifest.export_csv(self.settings.data_dir / "manifest.csv")
                 except OSError:
-                    errors.append({"stage": "EXPORT", "code": "EXPORT_FAILED", "message": "CSV 清单未能导出；如已在 Excel 打开，请关闭后重试。", "fatal": False})
+                    errors.append({"stage": "EXPORT", "code": "EXPORT_FAILED", "message": "The CSV manifest could not be exported. If it is open in Excel, close it and try again.", "fatal": False})
         report = SyncReport(status, tuple(results), tuple(errors), connection_status)
         if self._manifest is not None:
             self._manifest.add_run({"status": status, "summary": report.summary, "discovery_errors": errors})
             try:
                 self._manifest.save()
             except OSError:
-                self._notify(Progress("STORAGE", message="本次结果未能写入清单，已有文件保留。"))
-        self._notify(Progress(status, len(results), len(self._plan) if self._plan is not None else None, "本次同步结束。"))
+                self._notify(Progress("STORAGE", message="The results could not be written to the manifest. Existing files have been kept."))
+        self._notify(Progress(status, len(results), len(self._plan) if self._plan is not None else None, "Sync finished."))
         return report

@@ -42,7 +42,7 @@ def _unique_object(pairs):
     value = {}
     for key, item in pairs:
         if key in value:
-            raise ValueError("同步配置有重复字段。")
+            raise ValueError("The sync configuration contains duplicate fields.")
         value[key] = item
     return value
 
@@ -60,15 +60,15 @@ class SyncJob:
                 or any(not isinstance(cid, str) or not cid.strip() or cid != cid.strip()
                        or len(cid) > 512 or any(ord(char) < 32 for char in cid) for cid in self.course_ids)
                 or len(set(self.course_ids)) != len(self.course_ids)):
-            raise ValueError("请明确选择至少一门课程，课程编号不能空白或重复。")
+            raise ValueError("Select at least one course. Course IDs must be nonblank and unique.")
         if (type(self.interval_minutes) is not int or not 1 <= self.interval_minutes <= 1440):
-            raise ValueError("扫描间隔必须是 1 至 1440 的整数分钟。")
+            raise ValueError("The scan interval must be an integer from 1 to 1440 minutes.")
         if type(self.download_concurrency) is not int or not 1 <= self.download_concurrency <= 5:
-            raise ValueError("并发下载数必须是 1 至 5 的整数。")
+            raise ValueError("Download concurrency must be an integer from 1 to 5.")
         if not isinstance(self.include_type_directory, bool):
-            raise ValueError("类型子目录设置必须是布尔值。")
+            raise ValueError("The type subfolder setting must be a boolean.")
         if not isinstance(self.output_dir, (str, Path)) or not str(self.output_dir).strip():
-            raise ValueError("请提供资料保存目录。")
+            raise ValueError("Provide a course material folder.")
         object.__setattr__(self, "output_dir", Path(self.output_dir).expanduser().resolve())
 
     def save(self, path: Path) -> None:
@@ -102,7 +102,7 @@ class SyncJob:
             return cls(tuple(raw["courseIds"]), raw["outputDir"], raw["intervalMinutes"],
                        raw.get("downloadConcurrency", 4), raw.get("includeTypeDirectory", False))
         except (ValueError, TypeError, UnicodeError):
-            raise ValueError("同步配置无法读取，请重新选择课程和资料目录。") from None
+            raise ValueError("The sync configuration could not be read. Select your courses and material folder again.") from None
 
 
 @dataclass(frozen=True)
@@ -130,7 +130,7 @@ class ScanRunner:
 
     def __init__(self, settings: Settings, job: SyncJob, on_progress: Callable[[Progress], None] | None = None):
         if not isinstance(job, SyncJob):
-            raise ValueError("请先保存明确的同步课程。")
+            raise ValueError("Save your selected courses before syncing.")
         self.settings = replace(settings, output_dir=job.output_dir, download_concurrency=job.download_concurrency,
                                 include_type_directory=job.include_type_directory)
         self.job = job
@@ -139,7 +139,7 @@ class ScanRunner:
 
     def run_once(self, *, interactive: bool = False) -> ScanResult:
         if not isinstance(interactive, bool):
-            raise ValueError("interactive 必须是布尔值。")
+            raise ValueError("interactive must be a boolean.")
         with DirectoryLock(self.settings.data_dir / "scan-runner"):
             return self._run_once(interactive=interactive)
 
@@ -201,7 +201,7 @@ class ScanRunner:
         cancellation = None
         try:
             if stop_event is not None and stop_event.is_set():
-                return _failure_report(ConnectionState.UNKNOWN, "CANCELLED", "本次扫描已取消，已完成文件保留。")
+                return _failure_report(ConnectionState.UNKNOWN, "CANCELLED", "Scan cancelled. Completed files have been kept.")
             with SyncClient(replace(self.settings, interactive=interactive), on_progress=self.on_progress) as client:
                 try:
                     if stop_event is not None:
@@ -218,20 +218,20 @@ class ScanRunner:
                         cancellation.join()
         except SyncError as error:
             messages = {
-                ConnectionState.NEEDS_LOGIN: "需要学校登录，请先由本人完成正常认证，再重新同步。",
-                ConnectionState.NETWORK_ERROR: "网络或学校服务暂时不可用，请稍后重新同步。",
-                ConnectionState.PERMISSION_DENIED: "学校拒绝访问，请检查所选课程权限。",
+                ConnectionState.NEEDS_LOGIN: "School login is required. Complete authentication yourself, then sync again.",
+                ConnectionState.NETWORK_ERROR: "The network or school service is temporarily unavailable. Try syncing again later.",
+                ConnectionState.PERMISSION_DENIED: "The school denied access. Check your permissions for the selected courses.",
             }
             return _failure_report(error.status.state, error.status.code,
-                                   messages.get(error.status.state, "本次扫描未能完成，请检查脱敏错误码。"))
+                                   messages.get(error.status.state, "The scan could not finish. Check the error code for details."))
         except KeyboardInterrupt:
-            return _failure_report(ConnectionState.UNKNOWN, "CANCELLED", "本次扫描已取消，已完成文件保留。")
+            return _failure_report(ConnectionState.UNKNOWN, "CANCELLED", "Scan cancelled. Completed files have been kept.")
         except Exception:
-            return _failure_report(ConnectionState.UNKNOWN, "SCAN_FAILED", "本次扫描遇到未预期错误，已完成文件保留。")
+            return _failure_report(ConnectionState.UNKNOWN, "SCAN_FAILED", "The scan encountered an unexpected error. Completed files have been kept.")
 
     def _log_failure(self, report: SyncReport, record: dict) -> ScanResult:
         error = {"stage": "SCAN_LOG", "code": "LOCAL_LOG_FAILED", "fatal": True,
-                 "message": "本次检查记录未能保存，自动扫描已停止；请检查磁盘和目录权限。"}
+                 "message": "The scan record could not be saved, so automatic scanning stopped. Check the disk and folder permissions."}
         failed = replace(report, status="FAILED", discovery_errors=report.discovery_errors + (error,))
         return ScanResult(failed, {**record, "event": "RUN_FINISHED", "completedAt": _utc_now(),
                                    "status": "FAILED", "code": "LOCAL_LOG_FAILED", "localLogStatus": "FAILED"})

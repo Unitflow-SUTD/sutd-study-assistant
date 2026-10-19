@@ -59,6 +59,7 @@ class AttachmentResponseTests(unittest.TestCase):
     def test_exact_unsupported_attachment_response_has_distinct_code(self):
         status = response_status(FakeResponse(), BASE)
         self.assertEqual(status.code, "ATTACHMENTS_UNSUPPORTED")
+        self.assertEqual(status.message, "This content type does not support file attachments.")
 
     def test_same_message_at_other_endpoints_remains_an_error(self):
         paths = (
@@ -84,6 +85,7 @@ class AttachmentResponseTests(unittest.TestCase):
                 status = response_status(FakeResponse(http_status), BASE)
                 self.assertNotEqual(status.code, "ATTACHMENTS_UNSUPPORTED")
                 self.assertNotEqual(status.state, ConnectionState.VALID)
+                self.assertNotRegex(status.message, r"[\u4e00-\u9fff]")
 
 
 class DiscoveryTests(unittest.TestCase):

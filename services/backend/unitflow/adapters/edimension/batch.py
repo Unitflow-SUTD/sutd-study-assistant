@@ -73,7 +73,7 @@ def _result(future):
     try:
         return future.result()
     except Exception:
-        return False, {"status": "failed", "error_code": "download_failed", "error": "附件下载失败"}
+        return False, {"status": "failed", "error_code": "download_failed", "error": "Attachment download failed"}
 
 
 def run_downloads(items, concurrency, cancel_event, prepare, complete, recover, on_wait=None):
@@ -83,7 +83,7 @@ def run_downloads(items, concurrency, cancel_event, prepare, complete, recover, 
     An authentication fence drains work before one coordinated recovery.
     """
     if type(concurrency) is not int or not 1 <= concurrency <= 5:
-        raise ValueError("下载并发必须是1至5的整数。")
+        raise ValueError("Download concurrency must be an integer from 1 to 5.")
     pending, active, auth = deque(items), {}, []
     stopped = threading.Event()
     cancellation = _Cancellation(cancel_event, stopped)
@@ -96,7 +96,7 @@ def run_downloads(items, concurrency, cancel_event, prepare, complete, recover, 
                 if cancel_event.is_set():
                     pending.clear()
                     for item, _ in auth:
-                        complete(item, False, {"status": "cancelled", "error_code": "cancelled", "error": "下载已取消"})
+                        complete(item, False, {"status": "cancelled", "error_code": "cancelled", "error": "Download cancelled"})
                     auth.clear()
 
                 if auth and not active and not cancel_event.is_set():
@@ -108,10 +108,10 @@ def run_downloads(items, concurrency, cancel_event, prepare, complete, recover, 
                         actual = [(item, info) for item, info in auth if info.get("error_code") != "batch_auth_paused"]
                         if any(info.get("http_status") != 403 for _, info in actual):
                             raise SyncError(ConnectionStatus(ConnectionState.NEEDS_LOGIN, "SESSION_EXPIRED",
-                                                             "附件仍需要学校登录，已停止继续派发。"))
+                                                             "School login is still required; no more attachments will be started."))
                         for item, info in actual:
                             complete(item, False, {**info, "status": "failed", "error_code": "attachment_access_denied",
-                                                   "error": "会话核验后该附件仍被拒绝，请检查学校权限。"})
+                                                   "error": "Attachment access is still denied after checking the session. Check your school permissions."})
                         retry = [item for item, info in auth if info.get("error_code") == "batch_auth_paused"]
                     auth.clear()
                     gate.resume_auth()
