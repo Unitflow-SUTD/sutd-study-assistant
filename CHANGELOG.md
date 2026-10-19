@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 — 2026-10-19
+
+- 增加 Windows x64 便携 ZIP：`Unitflow-course-sync-0.3.1-windows-portable.zip`，完整解压后通过 `Unitflow.exe` 启动。
+- 随包提供 Python 3.12、Playwright/Node 及固定下载依赖，用户无需安装 Python、输入配置命令或首次运行 pip。继续使用本机已有的 Edge，需要正常学校网络及本人认证。
+- 程序运行材料放在 `_internal`，课程资料和私有 `.unitflow` 保持在程序旁边，供后续主程序集成沿用。更新时保留用户数据并整套更换配套运行材料；自动升级和可视化界面留待后续。
+- 保留已有选课、并发下载、分类和记录接口。源码开发入口 `启动.cmd` 继续兼容，0.3.0 starter 的验证记录保留为历史，不作为本版免配置运行的证据。
+
+本版便携包的实际体积和验收范围见[便携版验收记录](https://github.com/Unitflow-SUTD/sutd-study-assistant/blob/course-sync-v0.3.1/docs/technical/verification/2026-10-19-edimension-v0.3.1-portable.md)。本轮不新增真实学校全量下载或密码自动填充通过的声明；测试顺序见[测试指南](TESTING.zh-CN.md)。
+
 ## 0.3.0 — 2026-10-19
 
 首次面向团队分发的预发布版；此前版本未作为团队 GitHub Release 分发。

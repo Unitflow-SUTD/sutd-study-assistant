@@ -1,20 +1,23 @@
 # 课程下载模块 · 团队测试指南
 
-适用版本：**0.3.0，Windows 团队预发布**。先用自己有权访问的一门课程测试，通过后再扩大范围。扫描、分类、下载不调用大模型；不会创建系统定时任务或自动跟进。
+适用版本：**0.3.1，Windows x64 便携版团队预发布**。先用自己有权访问的一门课程测试，通过后再扩大范围。扫描、分类、下载不调用大模型；不会创建系统定时任务或自动跟进。
 
 ## 准备与安装
 
-1. 从团队仓库的 [Releases](https://github.com/Unitflow-SUTD/sutd-study-assistant/releases) 下载标记为 **Pre-release** 的 `Unitflow-course-sync-0.3.0-windows-starter.zip`，完整解压到有写入权限的目录，例如 `D:\Unitflow试用`。不要直接在 ZIP 内运行，也不要拿别人的已用目录做安装包。
-2. 安装 **Windows x64 Python 3.12** 和 **Microsoft Edge**。记录 Windows、Python、Edge 版本及本次包版本，供反馈时使用。
-3. 双击 **启动.cmd**，首次按提示联网准备依赖。缺少 Python 时按提示处理；环境准备本身不访问学校。
+1. 从团队仓库的 [Releases](https://github.com/Unitflow-SUTD/sutd-study-assistant/releases) 下载标记为 **Pre-release** 的 `Unitflow-course-sync-0.3.1-windows-portable.zip`，将整个 `Unitflow-course-sync-0.3.1` 文件夹解压到有写入权限的目录，例如 `D:\Unitflow试用`。不要直接在 ZIP 内运行，也不要拿别人的已用目录做安装包。
+2. 使用 **Windows x64** 和已安装的 **Microsoft Edge**，确保网络能访问学校。记录 Windows、Edge 及本次包版本。**无需安装 Python、Node 或下载依赖**，不需要配置命令。
+3. 双击 **Unitflow.exe**，应直接出现中文菜单；保留配套 `_internal`。如果仍提示安装 Python、运行 pip 或缺少依赖，记为启动失败并反馈，不把手动补装当作免配置测试通过。
 4. 默认资料保存在解压目录下的 `课程资料`，私有配置和登录状态在 `.unitflow/edimension`。完整操作见 [使用说明](使用说明.md)。
 
 本轮发布准备只有离线验证，没有替测试者访问学校。此前真实学校验证仅覆盖一个账号、一门课程和 3 份样本下载，不能代表其他账号或全量课程已通过。
+
+0.3.0 的 `windows-starter.zip` 是需要外部 Python 的历史源码启动包，其安装验证不能代替本版便携程序验收。升级请按[使用说明](使用说明.md)保留同一根目录中的 `.unitflow` 和资料，只更新配套程序运行材料；自动升级不在本轮范围。
 
 ## 按顺序测试
 
 | 测试 | 操作 | 核对结果 |
 |---|---|---|
+| 无 Python 的首次启动 | 在未安装 Python、Node 和开发工具的 Windows x64 电脑上，完整解压原始 ZIP 后双击 `Unitflow.exe` | 菜单可用；不用安装依赖或修改环境变量。记录操作系统与 Edge 版本；未使用此类电脑就记“未测” |
 | 首次登录与单课下载 | 在工具打开的独立 Edge 中完成本人认证，只选一门课；保持默认 4 路和关闭类型子目录，执行一次同步 | 能进入课程、完成扫描，附件可打开；记录开始与结束时间、完成/失败数 |
 | 保存密码与重开填充 | 首次登录时若 Edge 提示保存密码，自行选择保存；退出工具后重新打开同一目录中的入口 | 会话有效时应直接使用；若再次出现密码页，记录是否自动填充。没出现密码页则记“未触发，待验证”，不要主动清除登录状态来制造测试 |
 | 增量复测 | 不改文件和设置，再选“1 立即同步” | 原文件可打开，无新增或变化的资料不应反复产生副本；核对结果摘要，记录耗时 |
@@ -35,6 +38,6 @@
 
 ## 提交反馈
 
-在[仓库 Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) 新建反馈，每个可复现的问题单独记录。模板合并前，可复制[课程下载试用反馈模板](https://github.com/Unitflow-SUTD/sutd-study-assistant/blob/course-sync-v0.3.0/.github/ISSUE_TEMPLATE/course-sync-test.md)的正文；模板合并后直接在新建 Issue 时选择它。附上版本、操作步骤、预期与实际、固定错误码或脱敏截图、耗时及完成/失败数量。结果为“未测”也请注明原因，不要把它计为通过。
+在[仓库 Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) 新建反馈，每个可复现的问题单独记录。模板合并前，可复制[课程下载试用反馈模板](https://github.com/Unitflow-SUTD/sutd-study-assistant/blob/course-sync-v0.3.1/.github/ISSUE_TEMPLATE/course-sync-test.md)的正文；模板合并后直接在新建 Issue 时选择它。附上版本、操作步骤、预期与实际、固定错误码或脱敏截图、耗时及完成/失败数量。结果为“未测”也请注明原因，不要把它计为通过。
 
 **不要上传课程附件、作业、`.unitflow`、完整 manifest、浏览器用户资料、Cookie、令牌、账号密码或带学生信息的截图。** 本地记录只供本人核对；需要反馈时手动摘录脱敏摘要。分享软件请使用原始发布 ZIP，不要压缩自己已经使用过的工具目录。

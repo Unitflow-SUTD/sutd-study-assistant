@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unitflow-backend"
-version = "0.3.0"
+version = "0.3.1"
 description = "Unitflow local backend and standalone eDimension course synchronisation"
 requires-python = ">=3.12,<3.13"
 dependencies = ["playwright==1.64.0"]

@@ -9,11 +9,13 @@ import posixpath
 import re
 import subprocess
 import sys
+import tomllib
 import unittest
 import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[3]
+VERSION = tomllib.loads((ROOT / "services/backend/pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 SPEC = importlib.util.spec_from_file_location("course_packaging", ROOT / "tools/package-course-sync.py")
 packaging = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(packaging)
@@ -133,7 +135,7 @@ class PackagingTests(unittest.TestCase):
         clean.mkdir(parents=True)
         with zipfile.ZipFile(bundle) as archive:
             archive.extractall(clean / "解压 试用")
-        launch_root = clean / "解压 试用" / "Unitflow-course-sync-0.3.0"
+        launch_root = clean / "解压 试用" / f"Unitflow-course-sync-{VERSION}"
         environment = dict(os.environ, TEMP=str(clean), TMP=str(clean), PYTHONUTF8="1")
         venv = launch_root / "services/backend/.venv"
         subprocess.run([sys.executable, "-m", "venv", str(venv)], env=environment, check=True,
@@ -145,7 +147,7 @@ class PackagingTests(unittest.TestCase):
         imported = subprocess.run([str(python), "-I", "-X", "utf8", "-c",
                                    "import importlib.metadata as m, unitflow; print(m.version('unitflow-backend')); print(unitflow.__file__)"],
                                   cwd=clean, env=environment, check=True, capture_output=True, text=True, encoding="utf-8")
-        self.assertIn("0.3.0", imported.stdout)
+        self.assertIn(VERSION, imported.stdout)
         self.assertIn("site-packages", imported.stdout)
         entry = venv / ("Scripts/unitflow-course-sync.exe" if os.name == "nt" else "bin/unitflow-course-sync")
         result = subprocess.run([str(entry), "--help"], cwd=clean, env=environment,

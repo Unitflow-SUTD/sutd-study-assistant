@@ -1,0 +1,91 @@
+"""Offline guards for the self-contained release tree, without real user data."""
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[3]
+SPEC = importlib.util.spec_from_file_location("portable_packaging", ROOT / "tools/package-course-sync-portable.py")
+packaging = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(packaging)
+
+
+class PortablePackagingTests(unittest.TestCase):
+    def setUp(self):
+        scratch = ROOT / ".local/portable-packaging-tests"
+        scratch.mkdir(parents=True, exist_ok=True)
+        temporary = tempfile.TemporaryDirectory(dir=scratch)
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.bundle = self.root / "Unitflow"
+        for name in packaging.REQUIRED_RUNTIME:
+            self.write(name)
+
+    def write(self, relative, value=b"synthetic runtime"):
+        path = self.bundle / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(value)
+        return path
+
+    def test_requires_the_interpreter_and_actual_playwright_driver(self):
+        files = packaging.collect_runtime(self.bundle)
+        self.assertIn("Unitflow.exe", files)
+        self.assertIn("_internal/playwright/driver/node.exe", files)
+        self.assertIn("_internal/playwright/driver/package/cli.js", files)
+        for name in packaging.REQUIRED_RUNTIME:
+            with self.subTest(missing=name):
+                path = self.bundle / name
+                content = path.read_bytes()
+                path.unlink()
+                with self.assertRaises(ValueError):
+                    packaging.collect_runtime(self.bundle)
+                path.write_bytes(content)
+
+    def test_private_files_below_internal_are_rejected(self):
+        for name in ("_internal/.unitflow/storage_state.json", "_internal/课程资料/private.pdf",
+                     "_internal/browser-profile/private.dat", "_internal/sync-job.json",
+                     "_internal/playwright/driver/package/.local-browsers/chrome.exe",
+                     "_internal/MS-PLAYWRIGHT/chrome.exe"):
+            with self.subTest(name=name):
+                path = self.write(name)
+                with self.assertRaises(ValueError):
+                    packaging.collect_runtime(self.bundle)
+                path.unlink()
+                while path.parent != self.bundle and not any(path.parent.iterdir()):
+                    path.parent.rmdir()
+                    path = path.parent
+
+    def test_unexpected_root_files_are_rejected(self):
+        self.write("private-config.json")
+        with self.assertRaises(ValueError):
+            packaging.collect_runtime(self.bundle)
+
+    def test_third_party_javascript_is_allowed_inside_controlled_internal_tree(self):
+        self.write("_internal/playwright/driver/package/lib/server/cookies.js", b"// public implementation")
+        self.assertIn("_internal/playwright/driver/package/lib/server/cookies.js", packaging.collect_runtime(self.bundle))
+
+    def test_output_is_a_versioned_zip_with_only_one_executable_entry(self):
+        docs = {}
+        for name in packaging.PORTABLE_DOCS:
+            path = self.root / name
+            path.write_text("public user guide", encoding="utf-8")
+            docs[name] = path
+        target = self.root / "中文 空格" / "portable.zip"
+        packaging.write_portable_bundle(target, self.bundle, docs, "Unitflow-course-sync-0.3.1")
+        with zipfile.ZipFile(target) as archive:
+            names = archive.namelist()
+            self.assertEqual([name for name in names if name.endswith("/Unitflow.exe")],
+                             ["Unitflow-course-sync-0.3.1/Unitflow.exe"])
+            self.assertTrue(all(name.startswith("Unitflow-course-sync-0.3.1/") for name in names))
+            self.assertIn("Unitflow-course-sync-0.3.1/TESTING.zh-CN.md", names)
+            self.assertFalse(any(name.endswith(".cmd") or "/.venv/" in name for name in names))
+
+    def test_changed_freezer_version_is_not_silently_accepted(self):
+        packaging.check_freezer_tools(lambda name: packaging.FREEZER_TOOLS[name])
+        with self.assertRaises(RuntimeError):
+            packaging.check_freezer_tools(lambda name: "0.0.0")
+
+
+if __name__ == "__main__":
+    unittest.main()
