@@ -23,6 +23,10 @@ def legacy_data_dir() -> Path:
 
 
 def _default_application_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        # Frozen sources and dependencies live under _internal; user data must
+        # remain next to the executable even when an old launcher set HOME.
+        return Path(sys.executable).resolve().parent
     explicit = os.environ.get("UNITFLOW_HOME")
     if explicit:
         return Path(explicit).expanduser().resolve()
