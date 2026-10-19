@@ -1,8 +1,8 @@
 # eDimension 独立下载分类模块
 
-记录日期：2026-10-18。对应 `SYNC-01` 至 `SYNC-10` 和 `MAT-03` 的首个实现部分；需求与架构基线仍见[产品需求](../requirements/PRD.zh-CN.md)和[技术设计](Technical_Design.zh-CN.md)。
+更新日期：2026-10-19。对应 `SYNC-01` 至 `SYNC-10` 和 `MAT-03` 的首个实现部分；需求与架构基线仍见[产品需求](../requirements/PRD.zh-CN.md)和[技术设计](Technical_Design.zh-CN.md)。
 
-当前把“学校连接 → 保存选课 → 扫描附件 → 增量下载分类 → 结果核对”封装为可独立使用的 Python 模块，再让 FastAPI 与 Electron 调用相同入口。0.2.0 的使用入口见[快速开始](../../course-sync-quickstart.zh-CN.md)；实际学校验证与离线验证分别记录，不能互相替代。
+当前把“学校连接 → 保存选课与下载设置 → 扫描附件 → 增量下载分类 → 结果核对”封装为可独立使用的 Python 模块，再让 FastAPI 与 Electron 调用相同入口。0.3.0 日常只用根目录 `启动.cmd`，见[使用说明](../../使用说明.md)和[接入快速开始](../../course-sync-quickstart.zh-CN.md)；实际学校验证与离线验证分别记录，不能互相替代。
 
 ## 每个组件为什么需要
 
@@ -18,13 +18,13 @@
 | `SyncJob` / `ScanRunner` | 保存明确课程范围、每轮新客户端、单次或显式周期扫描、脱敏摘要 | 记住选择后直接运行；需要认证或本轮未完整成功时停止 |
 | CLI 与启动器 | 中文选择向导、命令参数、准备运行环境 | 三人团队可以先直接使用这一部分，不必先完成整个桌面应用 |
 
-资料目录与认证状态目录不能相同或互相包含。默认下载目录是 `Documents/Unitflow/Courses`，状态目录是 `%LOCALAPPDATA%/Unitflow/edimension`；非 Windows 的状态默认路径为 `~/.local/share/Unitflow/edimension`。构造 `Settings` 不创建目录，真正使用模块时才准备必要目录。
+资料目录与认证状态目录不能相同或互相包含。0.3.0 默认下载目录是 `工具根目录/课程资料`，状态目录是 `工具根目录/.unitflow/edimension`。启动器将根目录绝对路径写入本进程 `UNITFLOW_HOME`；独立库调用方可明确传 `Settings(application_dir=...)`，不以工作目录决定资料位置。构造 `Settings` 不创建目录，真正使用模块时才准备必要目录。
 
 ## 使用入口
 
-第一次从仓库根目录运行 `setup-course-sync.cmd` 准备本地虚拟环境。准备过程需要网络安装锁定依赖，但不会打开学校。之后运行 `start-course-sync.cmd`，确认目录、按序号多选课程、查看计划，输入 `d` 才执行下载。只看计划时直接回车即可。
+双击根目录 `启动.cmd`。缺少本地运行环境或版本不匹配时，`tools/start-course-sync.ps1` 自动调用准备脚本；联网准备固定依赖，不打开学校页面。随后进入选课或主菜单。主菜单为 1 立即同步、2 课程选择、3 查看记录、4 前台定期扫描、5 下载设置、0 退出。下载设置可修改目录、同时下载数和类型层，不重新选课或访问学校。
 
-带参数的入口支持 `login`、`courses`、`preview` 和 `sync`；仅 `preview`、`sync` 接受可重复的 `--course-id`，且必须明确指定至少一门课程。无参数向导也不会默认选择全部课程。完整例子见[运行说明](../../services/backend/README.md)。
+带参数入口支持 `login/courses/preview/sync/configure/run/watch/history/migrate`；`preview`、`sync` 必须指定明确课程范围，`configure` 可保存明确课程。`--concurrency 1..5` 设置同时下载数，默认 4；`--type-directories` / `--no-type-directories` 控制类型层，默认不增加。无参数向导不会默认选全部课程。完整例子见[运行说明](../../services/backend/README.md)。
 
 启动器只是便捷的命令行封装，不是 exe、Windows 桌面应用或安装包。当前锁文件要求 Windows x64 CPython 3.12，另外需要已安装的 Microsoft Edge。准备脚本在项目内建立 `.venv`，从官方 PyPI 安装 `requirements.lock` 中的二进制依赖并验证 SHA-256；锁文件缺失或解释器架构不匹配时停止。缓存与临时文件放在仓库 `.local` 下；不把开发机专属解释器路径写进项目，也不自动安装或替换浏览器。
 
@@ -52,26 +52,29 @@ except SyncError as error:
 
 示例 ID 是占位值，需替换为该学生可访问并选定的课程。`list_courses()` 返回 `Course` 元组；`plan()` 返回 `DownloadItem` 元组；`sync()` 返回包含每项结果的 `SyncReport`。发现未完成的位置通过 `client.discovery_errors` 及报告返回，计划条目数不能当成成功下载数。`SyncReport.connection_status` 保留连接异常的结构化状态，调用方可以区分需要登录、网络故障和其他失败。
 
-## 0.2.0 保存范围与自动扫描合同
+## 0.3.0 保存范围与自动扫描合同
 
 本轮用户授权先完善下载模块并封装。落实 `SYNC-01/02/04` 等现有下载要求：一次发起后完成选定课程扫描与增量下载；`SYNC-03` 的周期行为保留为显式选择，不改变整套桌面产品仍待确认的后台策略。
 
 ```python
+from pathlib import Path
 from unitflow.adapters.edimension import ScanRunner, Settings, SyncJob
 
-settings = Settings(interactive=False)
+settings = Settings(application_dir=Path("D:/Unitflow"), interactive=False)
 job = SyncJob.load(settings.data_dir / "sync-job.json")
 result = ScanRunner(settings, job).run_once()
 print(result.report.status, result.report.summary)
 ```
 
-- `SyncJob(course_ids, output_dir, interval_minutes=60)` 只保存明确课程编号、资料目录和间隔。版本化配置严格校验、原子替换，不接受空范围、重复 JSON 字段、未知字段或相对输出路径；配置坏了不回退为扫描全部。
+- `SyncJob` 保存明确课程编号、资料目录、间隔、并发和类型层选项。schema 2 兼容读取 schema 1；配置严格校验并原子替换，不接受空范围、重复 JSON 字段或未知字段，加载配置时拒绝相对输出路径，配置坏了不回退为扫描全部。底层默认 `Settings(download_concurrency=4, include_type_directory=False)`；并发范围为 1–5。
 - `ScanRunner.run_once(interactive=False)` 是一次完整扫描入口；CLI 普通同步可显式允许本人正常认证。返回 `ScanResult(report, record)`，其中 `report` 保留每个文件的结果，`record` 只含脱敏摘要。
 - `ScanRunner.watch(stop_event)` 每轮创建并关闭新客户端，避免复用缓存附件计划而漏掉新资料。仅完整成功时等待下一轮；部分失败、冲突、认证异常、取消和日志失败都停止。等待可取消，电脑唤醒后不补跑多轮。
 - 每轮请求前写 `RUN_STARTED`，完成写 `RUN_FINISHED` 到私有 `scan-runs.jsonl`；结束记录失败保留实际完成项，停止后续扫描，不重复发请求来“修复日志”。独立运行器锁与会话锁互不嵌套占用同一文件。
 - 日志白名单只有运行编号、UTC 时间、状态、实际计数、课程数量和固定错误码，不保存课程名/编号、文件名、网址、认证内容或任意异常正文。CLI 历史显示固定中文标签与计数，并容忍损坏行。
 
-中文入口为 `configure/run/watch/history`，保留原有 `login/courses/preview/sync`。首次选课保存后可双击 `run-course-sync.cmd`；周期扫描须本人启动 `watch-course-sync.cmd`，不会安装系统任务、自动跟进或开机启动。程序扫描与分类本身不调用大模型。
+日常由 `启动.cmd` 的菜单进入同一套接口；周期扫描须本人选择菜单 4 或显式执行 `启动.cmd watch`，窗口退出即停止，不会安装后台服务、系统任务、自动跟进或开机启动。旧四个 cmd 仅在 `tools/legacy` 保留兼容。程序扫描与分类本身不调用大模型。
+
+没有当前配置时，菜单只检测旧 Unitflow `sync-job.json`/`manifest.json` 是否存在，并提供导入、新配置或退出；不会自动搬运。`migrate` 及 `--from-data-dir` 仅在本人明确执行后处理旧 Unitflow 记录，默认来源为旧 `%LOCALAPPDATA%/Unitflow/edimension`。课程材料只复制旧清单登记的文件；相应记录及本人旧 Unitflow 专属 profile/快照一并导入，认证文件只作不解析内容的复制。保留原来源，目标资料和私有目录必须为空；构造新 `Settings` 或改变默认目录不会自行迁移旧盘符资料。不读取日常 Edge 登录库，也不迁入参考原型的运行数据。
 
 调用方在同一个 worker 线程内使用整个 `with` 块；Playwright 对象不跨线程共享。其他线程只能调用 `client.cancel()` 请求取消，以便未来界面的“停止”按钮使用。CLI 捕获 `Ctrl+C` 后也调用取消并关闭自己拥有的上下文。
 
@@ -93,7 +96,7 @@ print(result.report.status, result.report.summary)
 
 ## 下载、分类与本地文件
 
-当前布局固定为“课程 / 周次或原位置 / 类型 / 文件”，不开放任意布局模板。默认类型包括 Notes、Slides、Assignments、Exams、Readings、Videos，无法判断时进入 Others；周次无法可靠识别时保留可用原位置，完全没有依据则进入 `_Unsorted`。分类只使用明确规则，不运行大模型；个人手动分类编辑界面尚未建立。
+当前默认布局为“课程 / 周次或原位置 / 文件”，保留较简单的原版风格；可以启用“类型”子目录，不开放任意布局模板。类型包括 Notes、Slides、Assignments、Exams、Readings、Videos，无法判断时进入 Others；周次无法可靠识别时保留可用原位置，完全没有依据则进入 `_Unsorted`。分类只使用明确规则，不运行大模型；个人手动分类编辑界面尚未建立。自动分类会重新计算；同步时把清单登记的旧文件复制到新分类位置并保留原件，继续使用旧 SHA 基线识别本地编辑，遇到冲突停止。只有同一资料根内 `classification_source=manual` 的明确手动分类路径保留。
 
 来源身份与文件名分开。同名但不同来源的附件保留各自身份；同一附件重复同步先核对基线。下载先写临时文件，通过检查后再登记，登录页面等异常内容不会当作课程文件保存。
 
@@ -107,11 +110,11 @@ print(result.report.status, result.report.summary)
 
 ## 团队封装与验收
 
-`pyproject.toml` 定义 `unitflow-backend==0.2.0` 与 `unitflow-course-sync` 命令入口。准备脚本在核对运行依赖后安装本地包或随 ZIP 的 wheel，因此无需依赖工作目录导入源码。构建工具单独固定为 setuptools 80.9.0，构建工具锁与运行依赖锁分开。
+`pyproject.toml` 定义 `unitflow-backend==0.3.0` 与 `unitflow-course-sync` 命令入口。准备脚本在核对运行依赖后安装本地包或随 ZIP 的 wheel，因此无需依赖工作目录导入源码。构建工具单独固定为 setuptools 80.9.0，构建工具锁与运行依赖锁分开。
 
-`tools/package-course-sync.py` 在已安装固定构建工具时离线生成 wheel、Windows 启动 ZIP 与 SHA-256 清单。只暂存白名单源码、工具、锁文件和说明；不带 `.local`、虚拟环境、浏览器状态、课程资料或运行清单。wheel 是主程序集成入口，ZIP 是队友直接试用入口，均不是免 Python 的桌面安装器。构建与安装方式依据 [PyPA packaging projects](https://packaging.python.org/en/latest/tutorials/packaging-projects/) 和 [pip 本地项目安装](https://pip.pypa.io/en/stable/topics/local-project-installs/)。
+`tools/package-course-sync.py` 在已安装固定构建工具时离线生成 wheel、Windows 启动 ZIP 与 SHA-256 清单。ZIP 根只有 `启动.cmd` 和 `使用说明.md`，其余辅助文件在子目录。只暂存白名单源码、工具、锁文件和说明；不带 `.local`、`.unitflow`、`课程资料`、虚拟环境、浏览器状态或运行清单，即使运行目录含 `.py` 也不入包。wheel 是主程序集成入口，ZIP 是队友直接试用入口，均不是免 Python 的桌面安装器。构建与安装方式依据 [PyPA packaging projects](https://packaging.python.org/en/latest/tutorials/packaging-projects/) 和 [pip 本地项目安装](https://pip.pypa.io/en/stable/topics/local-project-installs/)。
 
-本轮 85 项离线测试通过，包含使用真实 API 适配器、分类、Manifest、下载器与运行器的合成学校全链路，以及中文/空格路径的包安装、独立导入与命令入口。没有重新登录或全量请求真实学校；先前真实 3 文件样本不扩大为本轮全量实测。详细证据见[0.2.0 验收记录](verification/2026-10-18-edimension-v0.2.md)。
+此前 0.2.0 的 85 项离线测试覆盖合成学校全链路及中文/空格路径的包安装，见[历史验收记录](verification/2026-10-18-edimension-v0.2.md)。0.3.0 的新增设置、并发、导入与入口按离线证据单独验收；没有重新登录或全量请求真实学校，先前真实 3 文件样本不扩大为本轮全量实测。
 
 ## 资料保护、来源与验证记录
 

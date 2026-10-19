@@ -126,7 +126,7 @@ try {
     if (-not (Test-Path -LiteralPath $courseEntry -PathType Leaf)) { throw "The course-sync command was not installed." }
     & $courseEntry --help | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "The installed course-sync command did not pass its help check." }
-    Write-Host "Ready. Run start-course-sync.cmd to choose courses and download."
+    Write-Host "Ready. Open the launcher in the project root to choose courses and download."
     Write-Host "Microsoft Edge must already be installed. Setup does not open school pages."
     exit 0
 } catch {

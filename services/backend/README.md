@@ -1,95 +1,90 @@
-# Unitflow 课程下载与分类模块
+# Unitflow 课程扫描下载模块
 
-这一部分提供可单独运行和供主程序调用的 eDimension 扫描下载模块。0.2.0 支持保存选课、按已选范围一键同步、显式前台定期扫描、每轮脱敏记录，并产出 wheel 与精简启动 ZIP。当前入口是中文命令行，还不是免 Python 的 exe 或桌面安装包。直接使用见[快速开始](../../course-sync-quickstart.zh-CN.md)。
+0.3.0 提供可独立运行并供主程序调用的 eDimension 模块：保存选课、扫描附件、增量下载、本地修改保护、单次或显式前台定期扫描、脱敏结果记录。它是 Python 模块和中文命令行，不是完整 Electron 应用或免 Python 安装包。日常入口见根目录 [使用说明](../../使用说明.md)。
 
-## 第一次使用
+## 启动与本地目录
 
-当前依赖锁适用于 Windows x64 CPython 3.12；同时需要本机 Microsoft Edge。在仓库根目录双击 `setup-course-sync.cmd`，准备 `services/backend/.venv` 与固定版本依赖。准备脚本不会打开学校页面，也不会下载课程资料。
+完整解压后双击根目录 **启动.cmd**。电脑需要 Windows x64 CPython 3.12 和 Microsoft Edge；缺环境或版本不匹配时会自动调用 `tools/setup-course-sync.ps1`，联网准备固定依赖和本地模块。准备本身不打开学校页面。
 
-随后双击仓库根目录的 `start-course-sync.cmd`。向导会：
+启动器设置 `UNITFLOW_HOME` 为工具根目录的绝对路径，不依赖当前工作目录。默认路径：
 
-1. 请你确认或输入资料保存目录；默认是 `Documents/Unitflow/Courses`。
-2. 检查学校会话。需要认证时打开 Unitflow 专属 Edge 窗口，由你完成学校正常登录与 MFA。
-3. 列出课程，请你输入序号，多门课可用空格或逗号分隔，保存明确选择。
-4. 输入 `d` 开始扫描、下载分类；直接回车只保存设置。附件计划可另用 `preview` 查看。
-5. 显示新增、更新、未变化、冲突和失败等实际结果。
+| 内容 | 位置 |
+|---|---|
+| 下载资料 | `工具目录/课程资料/` |
+| 私有设置、profile、快照、Manifest、扫描摘要 | `工具目录/.unitflow/edimension/` |
+| Python 环境 | `工具目录/services/backend/.venv/` |
+| 准备缓存和临时文件 | `工具目录/.local/` |
 
-不会默认同步全部课程。选择保存在私有 `sync-job.json`，之后双击 `run-course-sync.cmd` 即按保存范围同步；`start-course-sync.cmd` 提供更改选择和查看记录的菜单。保存设置本身不会启动定期扫描。
+资料目录与私有状态目录必须完全分开，不能相同或互相包含。构造 `Settings` 不创建目录，也不读取认证状态；真正使用模块时才准备必要目录。独立库调用方应明确传 `Settings(application_dir=...)`，避免安装位置不可写。
 
-如果准备脚本找不到 Python，可在仓库根目录的 PowerShell 中指定真实解释器：
+缺少可识别的 Python 时，可在根目录的 PowerShell 中指定真实解释器，再双击正常入口：
 
 ```powershell
-.\setup-course-sync.cmd -PythonPath "C:\Path\To\Python\python.exe"
+.\tools\legacy\setup-course-sync.cmd -PythonPath "C:\Path\To\Python312\python.exe"
 ```
 
-准备脚本从官方 PyPI 安装同目录 `requirements.lock` 固定的二进制依赖并核对 SHA-256；锁定文件缺失时会停止。其他 Python 版本、解释器或架构需要另行生成对应锁文件，脚本不会自动放宽版本。缓存与安装临时文件放在仓库 `.local` 下。它不升级或覆盖日常 Edge。Chromium 是 Python API 中可显式选择的替代项，需自行准备其浏览器安装；默认入口使用已安装的 Edge。[Playwright 浏览器说明](https://playwright.dev/python/docs/browsers#google-chrome--microsoft-edge)
+旧 `setup/start/run/watch-course-sync.cmd` 均位于 `tools/legacy/`，仅作兼容辅助。准备脚本核对 `requirements.lock` 的固定二进制依赖及 SHA-256；源码模式另用 `requirements-build.lock`，随包模式核对并安装 wheel。锁缺失或 Python 版本、架构不匹配时停止，不自动放宽依赖。默认使用本机 Edge，不升级或复制日常浏览器。[Playwright 浏览器说明](https://playwright.dev/python/docs/browsers#google-chrome--microsoft-edge)
 
-## 指定操作
+## 选课、下载设置和记录
 
-以下命令从仓库根目录执行。`COURSE_ID` 需替换为 `courses` 显示的完整 ID；例子不是实际课程。
+主菜单：1 立即同步，2 课程选择，3 查看记录，4 前台定期扫描，5 下载设置，0 退出。不会默认扫描全部课程。选择保存在私有 `sync-job.json`；保存设置本身不启动定期扫描。
+
+默认同时下载 **4** 份附件，可选 **1–5**。默认布局是“课程 / 周次或原区域 / 文件”；可选增加类型子目录。周次依学校目录、标题和文件名等明确规则判断，依据不足时保留原位置或 `_Unsorted`；启用类型层时未知类型进入 `Others`。分类不调用大模型。自动分类重新计算；同步时将清单登记的旧文件复制到新分类位置并保留原件和旧 SHA 基线，冲突停止。只有同一资料根内 `classification_source=manual` 的明确手动分类路径沿用原位置。
+
+“下载设置”只修改目录、并发或类型层，不必重新选课，也不访问学校。版本化配置 schema 2 保存这些选项，兼容 schema 1；配置损坏、空范围或非法参数会停止，不回退为全部课程。
+
+`scan-runs.jsonl` 在每轮请求前记录开始，完成后记录结果摘要，只含运行编号、时间、课程数量、计数和固定错误码；不含课程名/编号、文件名、网址、Cookie 或异常原文。未结束记录表示运行中或中断，需要本人核对；不会自动重发请求来补日志。
+
+## 命令入口
+
+以下命令从根目录执行；`COURSE_ID` 是占位值，需替换为本人明确选定的课程完整编号。
 
 ```powershell
-.\start-course-sync.cmd login
-.\start-course-sync.cmd courses
-.\start-course-sync.cmd preview --course-id "COURSE_ID"
-.\start-course-sync.cmd sync --course-id "COURSE_ID" --output "D:\My Courses"
-.\start-course-sync.cmd sync --course-id "COURSE_A_ID" --course-id "COURSE_B_ID"
-.\start-course-sync.cmd sync --course-id "COURSE_ID" --non-interactive
-.\start-course-sync.cmd configure --course-id "COURSE_ID" --output "D:\My Courses"
-.\run-course-sync.cmd
-.\start-course-sync.cmd run --non-interactive
-.\start-course-sync.cmd history
-.\watch-course-sync.cmd --interval-minutes 60
-.\start-course-sync.cmd --help
+.\启动.cmd --help
+.\启动.cmd courses
+.\启动.cmd preview --course-id "COURSE_ID"
+.\启动.cmd configure --course-id "COURSE_ID" --concurrency 4 --no-type-directories
+.\启动.cmd run
+.\启动.cmd run --non-interactive
+.\启动.cmd watch --interval-minutes 60
+.\启动.cmd history
+.\启动.cmd sync --course-id "COURSE_ID" --output "D:\My Courses" --concurrency 2 --type-directories
+.\启动.cmd migrate
+.\启动.cmd migrate --from-data-dir "D:\My Old Unitflow State"
 ```
 
-`--non-interactive` 只复用已保存的学校会话；如果确需登录，操作退出并提示，不弹登录页面。它不会替你绕过认证。`--data-dir` 可另行指定 Unitflow 的会话和同步状态目录；该目录必须与资料目录完全分开，不能相同或互相包含。
+`--concurrency` 接受 1–5；`--type-directories` / `--no-type-directories` 选择是否增加类型层。`--output`、`--data-dir` 支持明确路径覆盖。`configure` 保存设置；`run` 的临时参数不自动改写已保存选择。具体参数归属见对应子命令 `--help`。
 
-`configure --course-id` 可离线保存确切选择，下次同步仍会确认它属于当前账号；省略 ID 则进入正常选课向导。配置损坏或未选课程时不会默认为全部课程。`run --output` 只覆盖本次输出目录，重新保存需使用 `configure`。
+`--non-interactive` 仅允许复用 Unitflow 自己的会话，需要学校认证时退出，不弹登录页。密码和 MFA 始终由学生在学校页面完成；不绕过学校要求。
 
-`watch` 是显式前台程序，每轮新建客户端、重新扫描并关闭自己的浏览器，然后等待；只在完整成功后继续下一轮。登录失效、冲突、部分失败或日志保存失败都会停止，不自动重复认证，也不创建系统任务、开机启动或 Codex 自动跟进。窗口退出即停止。休眠唤醒不会补跑所有错过的轮次。扫描与分类不调用大模型。
+## 导入旧 Unitflow 记录
 
-`scan-runs.jsonl` 保存每轮起止、课程数量、结果计数和固定错误码，先记录开始再访问学校；不保存课程名、课程 ID、文件名、网址、Cookie 或异常原文。未结束的开始记录代表运行中或中断，需要本人核对，不自动重发请求。
+只有菜单明确选择导入，或本人执行 `migrate` 后才处理旧记录。默认来源是旧 `%LOCALAPPDATA%/Unitflow/edimension`；`--from-data-dir` 可指定本人旧 Unitflow 状态目录。课程材料只复制旧清单登记的文件，连同相应记录和本人旧 Unitflow 的专属 profile/快照导入，保留原来源；新默认目录本身不会触发旧盘符迁移。新资料目录和新私有目录必须为空，不覆盖已有目标。按导入摘要核对复制及缺失数量，重新启动检查设置后再同步。
 
-不通过启动器时，可在 `services/backend` 目录使用本模块：
+此入口用于 Unitflow 自己的记录，不读取日常 Edge 登录库，也不迁入参考原型 `D:/SUTD/edimension-sync` 的认证、配置或资料。私有状态与课程资料不能提交 Git 或随软件分享。
 
-```powershell
-.\.venv\Scripts\python.exe -m unitflow.adapters.edimension courses
-```
+## 定期扫描、认证和文件保护
 
-## 文件和登录态
+`watch` 只在本人启动后以前台窗口运行。每轮重新扫描，关闭自己拥有的客户端后等待；完整成功才继续。登录失效、冲突、部分失败、取消或日志失败都会停止，不反复认证。关闭窗口或 `Ctrl+C` 停止；休眠时不运行，恢复后不补跑多轮。不设置系统计划任务、后台服务、开机启动或 Codex 自动跟进。
 
-固定布局为“课程 / 周次或原位置 / 类型 / 文件”。周次依学校目录、标题和文件名等规则判断；无法确定时保留可用的原始位置或进入 `_Unsorted`，类型不明确进入 `Others`。这是可解释的分类规则，不调用大模型。
+会话可用时复用，网络错误与认证失效分别报告。登录有效期由学校决定，不能保证永久有效；本轮浏览器登录方式没有改变。会话有效期实验的 heartbeat 仍暂停。[认证状态保护要求](https://playwright.dev/python/docs/auth)
 
-Unitflow 在 `%LOCALAPPDATA%/Unitflow/edimension` 保存自己的浏览器 profile 与同步状态，独立于日常 Edge，也独立于原型工具。模块不会 mirror 或复制日常浏览器登录库。该目录可能包含敏感认证信息，不应提交 Git、发送给他人或作为课程资料分享。[Playwright 认证状态说明](https://playwright.dev/python/docs/auth)
+重复同步按来源身份和文件基线核对。同名不同来源附件保留独立身份；本地修改不被静默覆盖，冲突保留本地和远程副本。已完成文件保留，重新运行按文件核对，不支持 HTTP 字节断点续传。不要同时运行多个使用相同会话或输出目录的实例。
 
-会话可用时静默继续；网络失败会提示重试，不直接认定登录过期。学校是否要求重新认证由学校决定，不能承诺永不重登。不要同时运行多个使用同一会话或资料目录的同步实例。
+## 主程序调用与构建
 
-重复同步按来源身份与文件基线核对。同名附件会保留独立身份；本地编辑不被静默覆盖，遇到冲突会保留本地内容并标记远程副本。按 `Ctrl+C` 请求停止，已完成文件保留；再次同步以文件为单位核对和重试，不提供字节断点续传。
-
-## 当前交付边界
-
-源码入口与封装已经建立，当前开发机的独立虚拟环境与锁定依赖已准备成功。2026-10-18 此前真实完成学校登录、单课 34 个附件发现和 3 份样本下载；重新核查全部未变化，文件哈希一致，多次新进程复用了登录态。最初 12 项离线回归覆盖无附件条目和 `Week3_…` 分类；真实证据见[验证记录](../../docs/technical/verification/2026-10-18-edimension-live.md)。13:34 的手动检查确认保存的会话需要重新登录；不承诺跨夜有效。
-
-在本目录运行离线回归（不会访问学校）：
+公共入口包括 `Settings`、`SyncClient`、`SyncJob`、`ScanRunner`、`ScanResult` 和共享值对象；示例见 [examples/course_sync.py](examples/course_sync.py)，职责与状态见 [模块说明](../../docs/technical/edimension-module.zh-CN.md)。在单个 worker 内使用同步 API，不跨线程共享 Playwright 对象。
 
 ```powershell
+# 从根目录执行；仅使用已准备好的固定构建工具，构建本身不联网
+.\services\backend\.venv\Scripts\python.exe -X utf8 tools/package-course-sync.py
+
+# 从 services/backend 执行离线回归，不访问学校
 .\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v
 ```
 
-真实验证仅覆盖当前账号与一门课程的小样本；其他课程、全量下载、学校长期有效期及真实中断恢复仍需继续验证。
+`dist/` 生成 `unitflow_backend-0.3.0-py3-none-any.whl`、精简 Windows 启动 ZIP 和 `SHA256SUMS`。ZIP 根只有一个明显启动入口和使用说明；其余辅助脚本在 `tools/`。构建使用源码白名单，排除 `.unitflow`、`课程资料`、`.local`、虚拟环境、认证状态和运行数据，即使运行目录里有 `.py` 也不纳入。
 
-此模块暂不启动 FastAPI、Electron 或学习检索服务，不读取 Outlook。课程下载成功也不表示资料已经解析或可用于学习问答。
+此前真实学校证据覆盖一门课程的 34 个附件发现、3 份样本下载和重复核对；见 [真实验证记录](../../docs/technical/verification/2026-10-18-edimension-live.md)。之后手动检查确认保存会话需要重新登录，不能据此认定精确失效期限。本轮新功能以离线验证为准，没有新增学校全量下载。
 
-## 构建与主程序接入
-
-准备脚本在核对运行依赖后会安装本地项目或随包 wheel，并检查任意目录导入和命令入口。构建工具单独由 `requirements-build.lock` 固定；不放宽现有 Windows x64 CPython 3.12 运行锁。
-
-```powershell
-# 从仓库根目录执行；构建时不联网，只使用已准备的固定构建工具
-.\services\backend\.venv\Scripts\python.exe -X utf8 tools/package-course-sync.py
-```
-
-`dist/` 产出 wheel、精简启动 ZIP 和 `SHA256SUMS`。按明确源码与工具白名单构建，不把个人登录态、课程文件、清单、运行日志或虚拟环境打进包。主程序调用示例见 `examples/course_sync.py`；公开入口包括 `Settings`、`SyncClient`、`SyncJob`、`ScanRunner`、`ScanResult` 与相应返回类型。详见[模块说明](../../docs/technical/edimension-module.zh-CN.md)。
-
-组件职责、Python 调用方式与状态解释见[模块说明](../../docs/technical/edimension-module.zh-CN.md)。原型来源为本机 `D:/SUTD/edimension-sync` 的公开源码部分；本次未见该原型的明确许可证，不能据此声明已取得对外分发授权，发布前需确认来源权利和学校规则。
+本模块不启动 FastAPI、Electron、RAG 或 Outlook；下载成功不表示资料已解析或可用于问答。实现参考本机 `D:/SUTD/edimension-sync` 的公开源码部分，本次未见明确许可证，不能据此声明对外分发授权；公开发布前需确认来源权利与学校规则。

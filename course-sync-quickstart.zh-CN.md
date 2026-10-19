@@ -1,54 +1,33 @@
-# Unitflow 课程扫描下载工具 · 0.2.0 团队试用版
+# Unitflow 课程扫描下载工具 · 0.3.0 团队试用版
 
-把选定课程的附件扫描、下载并按课程、周次或原位置、资料类型整理。重复运行会核对更新，保留本地修改；扫描和分类不调用大模型。
+日常使用只需双击根目录的 **启动.cmd**。首次准备、菜单和文件位置见 [使用说明](使用说明.md)；不需要寻找四个不同的启动文件。
 
-## 第一次使用
+电脑需要 Windows x64 Python 3.12、Microsoft Edge，以及首次准备依赖所需的网络。缺少本地环境或包版本不匹配时，启动器自动调用准备流程。准备过程不会登录学校或下载课程。
 
-1. 完整解压启动包；电脑需已安装 **Windows x64 CPython 3.12** 和 **Microsoft Edge**。
-2. 双击 `setup-course-sync.cmd`，联网准备固定依赖并安装随包模块。此步骤不会登录学校或下载课程。
-3. 双击 `start-course-sync.cmd`，选择资料保存目录和要扫描的课程。需要登录时，在打开的学校页面自行完成密码与手机认证。
-4. 保存选择后，输入 `d` 开始首次扫描下载；直接回车则只保存设置。
+默认资料在工具目录的 `课程资料/`，私有设置、清单和登录状态在 `.unitflow/edimension/`。默认同时下载 4 份附件，可选 1–5；默认布局为“课程 / 周次或原区域 / 文件”，类型子目录可选。菜单“下载设置”可更改这些选项，不重新选课或访问学校。自动分类按新设置重算；下次同步复制已登记旧文件到新分类位置并保留原件，冲突停止。显式手动分类路径保留。
 
-若准备程序找不到 Python，在当前文件夹的 PowerShell 中执行：
+菜单提供立即同步、课程选择、查看记录、前台定期扫描、下载设置及退出。只有明确启动前台定期扫描后才重复检查；窗口退出即停止，不创建系统任务或开机启动。扫描和分类不调用大模型。会话有效期测试的 Codex 自动跟进仍暂停，与此功能分开。
 
-```powershell
-.\setup-course-sync.cmd -PythonPath "C:\Path\To\Python312\python.exe"
-```
+## 旧记录
 
-## 日常使用
+没有当前配置时，菜单发现旧 Unitflow 记录会询问是否导入；不会自动搬运。也可运行 `启动.cmd migrate`，默认检查旧 `%LOCALAPPDATA%/Unitflow/edimension`，或用 `--from-data-dir` 指定本人旧 Unitflow 状态目录。导入复制清单登记的课程材料、相应记录及本人旧 Unitflow 专属登录状态，保留原来源，目标必须为空。默认目录改变不会自动迁移旧盘符资料；不读取日常 Edge 登录库，不导入其他原型工具或他人数据。
 
-| 入口 | 用途 |
-|---|---|
-| `run-course-sync.cmd` | 按保存的课程选择扫描下载一次，结束后可关闭窗口 |
-| `start-course-sync.cmd` | 立即同步、更改课程和目录、查看记录、选择定期扫描 |
-| `watch-course-sync.cmd` | 显式启动当前窗口的定期扫描，默认每轮结束后等待 60 分钟 |
-
-定期扫描需要电脑与当前程序运行，屏幕可以关闭；关闭窗口或按 `Ctrl+C` 停止。电脑休眠期间不会扫描，恢复后按当前情况检查一次，不补跑错过的所有轮次。出现登录失效、下载失败或冲突时会停止；先用一次普通同步完成认证或处理问题，再手动启动定期扫描。工具不设置开机启动或系统计划任务。
-
-## 文件、认证和记录
-
-- 默认资料目录：`Documents/Unitflow/Courses`，可自行选择。
-- 私有设置、登录状态、清单和扫描摘要：`%LOCALAPPDATA%/Unitflow/edimension`。不要把整个目录分享给队友。
-- 本地记录：启动菜单选择“查看记录”，或运行 `start-course-sync.cmd history`。
-- 下载布局：课程 / 周次或原位置 / 类型 / 文件。无法识别的类型进入 `Others`。
-- 本地已修改文件不会被静默覆盖；远程新版本另存为冲突副本，重复核对相同冲突会复用副本。
-- 下载中断后，已完成文件保留；再次运行重新处理未完成文件，不是字节断点续传。
-
-学校控制登录有效期。此工具会复用自己的登录状态，不能自动完成 MFA，也不承诺永久免认证。只处理你明确选择且有权限的课程。
+保存设置使用 schema 2，并兼容读取 schema 1。配置损坏或课程范围为空时停止，不会变成扫描全部课程。
 
 ## 给负责主程序的同学
 
-随包 wheel 为 `unitflow_backend-0.2.0-py3-none-any.whl`，安装后可以在任何目录导入：
+随包 wheel 为 `unitflow_backend-0.3.0-py3-none-any.whl`。准备完成后，可在对应 Python 环境的任意工作目录导入：
 
 ```python
+from pathlib import Path
 from unitflow.adapters.edimension import ScanRunner, Settings, SyncJob
 
-settings = Settings(interactive=False)
+settings = Settings(application_dir=Path("D:/Unitflow"), interactive=False)
 job = SyncJob.load(settings.data_dir / "sync-job.json")
 result = ScanRunner(settings, job).run_once()
 print(result.report.status, result.report.summary)
 ```
 
-每轮创建新的客户端。只在一个 worker 内使用同步 API；未来界面可用 `threading.Event` 停止 `ScanRunner.watch()`。底层 `SyncClient` 仍可单独调用列课程、预览和同步接口。
+程序入口设置 `UNITFLOW_HOME` 为工具根目录；独立库调用方可明确传 `application_dir`。每轮创建新的客户端，API 在同一个 worker 内使用。底层 `SyncClient` 保留列课程、预览与同步接口；完整接口和构建说明见 [后端 README](services/backend/README.md)。
 
-本包供项目团队内部验证，不是完整 Unitflow 桌面应用，也不是免 Python 的 exe 安装包。真实学校验证此前覆盖一门课程和 3 份样本；本轮新增流程以离线模拟验证为准，未重新全量下载。原型源码来源授权与学校对外分发规则仍需在公开发布前确认。
+本包仅供团队内部试用，不是完整桌面应用，也不是免 Python 的 exe。此前真实学校测试覆盖一门课程和 3 份样本；本轮没有重新做学校全量下载。公开分发前仍需确认原型源码来源授权与学校规则。

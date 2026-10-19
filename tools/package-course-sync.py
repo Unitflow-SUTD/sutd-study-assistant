@@ -24,14 +24,15 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_TOOLS = {"setuptools": "80.9.0"}
 REQUIRED_FILES = (
-    "setup-course-sync.cmd", "start-course-sync.cmd", "run-course-sync.cmd", "watch-course-sync.cmd",
-    "tools/setup-course-sync.ps1", "services/backend/pyproject.toml",
+    "启动.cmd", "使用说明.md", "tools/start-course-sync.ps1", "tools/setup-course-sync.ps1",
+    "tools/legacy/setup-course-sync.cmd", "tools/legacy/start-course-sync.cmd",
+    "tools/legacy/run-course-sync.cmd", "tools/legacy/watch-course-sync.cmd", "services/backend/pyproject.toml",
     "services/backend/requirements.lock", "services/backend/requirements-build.lock",
     "services/backend/README.md",
 )
 OPTIONAL_FILES = ("tools/package-course-sync.py", "docs/technical/edimension-module.zh-CN.md",
-                  "course-sync-quickstart.zh-CN.md", "services/backend/examples/course_sync.py")
-BLOCKED_DIRS = {"__pycache__", "browser-profile", "cache", "state", "data", "downloads", "build", "dist", "venv"}
+                  "services/backend/examples/course_sync.py")
+BLOCKED_DIRS = {"__pycache__", "browser-profile", "cache", "state", "data", "downloads", "build", "dist", "venv", "课程资料", ".unitflow"}
 SENSITIVE = re.compile(r"credentials?|cookies?|storage_state|password|secrets?|tokens?", re.IGNORECASE)
 
 

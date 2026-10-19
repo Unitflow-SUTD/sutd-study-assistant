@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import importlib.util
+import json
 import tempfile
 import os
 import subprocess
@@ -37,13 +38,17 @@ class PackagingTests(unittest.TestCase):
     def test_sources_include_new_module_and_launchers(self):
         names = packaging.collect_sources(self.root)
         self.assertIn("services/backend/unitflow/adapters/edimension/jobs.py", names)
-        self.assertIn("run-course-sync.cmd", names)
-        self.assertIn("watch-course-sync.cmd", names)
+        self.assertEqual([name for name in names if "/" not in name and name.endswith(".cmd")], ["启动.cmd"])
+        self.assertIn("tools/start-course-sync.ps1", names)
+        self.assertIn("使用说明.md", names)
 
     def test_sources_exclude_runtime_even_when_below_source_tree(self):
         for name in (".local/storage_state.json", "services/backend/.venv/private.py",
                      "services/backend/unitflow/__pycache__/cached.py",
                      "services/backend/unitflow/browser-profile/private.py",
+                     "课程资料/private.py", ".unitflow/edimension/private.py",
+                     "services/backend/unitflow/课程资料/private.py",
+                     "services/backend/unitflow/.unitflow/private.py",
                      "services/backend/unitflow/adapters/edimension/storage_state.json"):
             self.write(name, "PRIVATE SENTINEL")
         names = packaging.collect_sources(self.root)
@@ -55,17 +60,17 @@ class PackagingTests(unittest.TestCase):
             packaging.collect_sources(self.root)
 
     def test_missing_launcher_stops_incomplete_delivery(self):
-        (self.root / "run-course-sync.cmd").unlink()
+        (self.root / "启动.cmd").unlink()
         with self.assertRaisesRegex(ValueError, "Missing"):
             packaging.collect_sources(self.root)
 
     def test_zip_and_checksums_cover_exact_files_in_unicode_path(self):
         target = self.root / "中文 路径" / "starter.zip"
         sources = packaging.collect_sources(self.root)
-        packaging.write_bundle(target, sources, "Unitflow-course-sync-0.2.0")
+        packaging.write_bundle(target, sources, "Unitflow-course-sync-0.3.0")
         with zipfile.ZipFile(target) as archive:
             self.assertEqual(len(archive.namelist()), len(sources))
-            self.assertTrue(all(name.startswith("Unitflow-course-sync-0.2.0/") for name in archive.namelist()))
+            self.assertTrue(all(name.startswith("Unitflow-course-sync-0.3.0/") for name in archive.namelist()))
         checksum = target.parent / "SHA256SUMS"
         packaging.write_checksums(checksum, [target])
         self.assertEqual(checksum.read_text(encoding="ascii"), f"{packaging.sha256(target)}  starter.zip\n")
@@ -74,25 +79,47 @@ class PackagingTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "requirements-build.lock"):
             packaging.check_build_tools(lambda name: (_ for _ in ()).throw(LookupError(name)))
 
+    @unittest.skipUnless(os.name == "nt", "Windows entry point")
+    def test_launcher_guides_missing_environment_without_login_or_pause(self):
+        for name in ("启动.cmd", "tools/start-course-sync.ps1"):
+            self.write(name, (ROOT / name).read_text(encoding="utf-8"))
+        self.write("tools/setup-course-sync.ps1", "Write-Output 'LOCAL_SETUP_GUIDANCE'\nexit 2\n")
+        result = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+             f"& '{self.root / '启动.cmd'}' --help; exit $LASTEXITCODE"],
+            cwd=self.root.parent, capture_output=True, text=True, encoding="utf-8", timeout=15,
+        )
+        self.assertEqual(result.returncode, 2, (result.stdout, result.stderr))
+        self.assertIn("LOCAL_SETUP_GUIDANCE", result.stdout)
+        self.assertIn("运行环境尚未准备完成", result.stdout)
+
     def test_wheel_guard_rejects_private_member(self):
         wheel = self.root / "bad.whl"
         with zipfile.ZipFile(wheel, "w") as archive:
             archive.writestr("unitflow/browser-profile/storage_state.json", "PRIVATE")
         with self.assertRaises(ValueError):
-            packaging.verify_wheel(wheel, "0.2.0")
+            packaging.verify_wheel(wheel, "0.3.0")
 
     def test_offline_build_and_clean_install_outside_source_with_unicode_path(self):
         self.write("services/backend/pyproject.toml", (ROOT / "services/backend/pyproject.toml").read_text(encoding="utf-8"))
+        for name in ("启动.cmd", "tools/start-course-sync.ps1"):
+            self.write(name, (ROOT / name).read_text(encoding="utf-8"))
         self.write("services/backend/unitflow/adapters/edimension/cli.py",
-                   "def main():\n    print('synthetic offline CLI')\n    return 0\n")
+                   "def main():\n    import json, os, sys\n    print('synthetic offline CLI')\n"
+                   "    print(json.dumps({'home': os.environ.get('UNITFLOW_HOME'), 'argv': sys.argv[1:]}))\n    return 0\n"
+                   "if __name__ == '__main__':\n    raise SystemExit(main())\n")
+        self.write("services/backend/unitflow/adapters/edimension/__main__.py", "from .cli import main\nraise SystemExit(main())\n")
         wheel, bundle, checksums = packaging.build_release(self.root, self.root / "dist")
         self.assertIn(wheel.name, checksums.read_text(encoding="ascii"))
         with zipfile.ZipFile(bundle) as archive:
             self.assertTrue(any(name.endswith("/wheels/" + wheel.name) for name in archive.namelist()))
         clean = self.root / "中文 空格" / "outside-source"
         clean.mkdir(parents=True)
+        with zipfile.ZipFile(bundle) as archive:
+            archive.extractall(clean / "解压 试用")
+        launch_root = clean / "解压 试用" / "Unitflow-course-sync-0.3.0"
         environment = dict(os.environ, TEMP=str(clean), TMP=str(clean), PYTHONUTF8="1")
-        venv = clean / "environment"
+        venv = launch_root / "services/backend/.venv"
         subprocess.run([sys.executable, "-m", "venv", str(venv)], env=environment, check=True,
                        capture_output=True)
         python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -102,12 +129,22 @@ class PackagingTests(unittest.TestCase):
         imported = subprocess.run([str(python), "-I", "-X", "utf8", "-c",
                                    "import importlib.metadata as m, unitflow; print(m.version('unitflow-backend')); print(unitflow.__file__)"],
                                   cwd=clean, env=environment, check=True, capture_output=True, text=True, encoding="utf-8")
-        self.assertIn("0.2.0", imported.stdout)
+        self.assertIn("0.3.0", imported.stdout)
         self.assertIn("site-packages", imported.stdout)
         entry = venv / ("Scripts/unitflow-course-sync.exe" if os.name == "nt" else "bin/unitflow-course-sync")
         result = subprocess.run([str(entry), "--help"], cwd=clean, env=environment,
                                 check=True, capture_output=True, text=True)
         self.assertIn("synthetic offline CLI", result.stdout)
+        if os.name == "nt":
+            launcher = launch_root / "启动.cmd"
+            forwarded = subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+                 f"& '{launcher}' --help --output '中文 参数目录'"],
+                cwd=clean, env=environment, check=True, capture_output=True, text=True, encoding="utf-8", timeout=15,
+            )
+            received = json.loads(next(line for line in forwarded.stdout.splitlines() if line.startswith("{")))
+            self.assertEqual(Path(received["home"]), launch_root)
+            self.assertEqual(received["argv"], ["--help", "--output", "中文 参数目录"])
 
 
 if __name__ == "__main__":
