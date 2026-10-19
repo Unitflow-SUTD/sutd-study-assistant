@@ -66,6 +66,7 @@ class PackagingTests(unittest.TestCase):
                      "services/backend/unitflow/browser-profile/private.py",
                      "课程资料/private.py", ".unitflow/edimension/private.py",
                      "services/backend/unitflow/课程资料/private.py",
+                     "services/backend/unitflow/COURSE MATERIALS/private.py",
                      "services/backend/unitflow/.unitflow/private.py",
                      "services/backend/unitflow/adapters/edimension/storage_state.json"):
             self.write(name, "PRIVATE SENTINEL")

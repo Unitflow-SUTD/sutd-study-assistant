@@ -44,6 +44,7 @@ class PortablePackagingTests(unittest.TestCase):
 
     def test_private_files_below_internal_are_rejected(self):
         for name in ("_internal/.unitflow/storage_state.json", "_internal/课程资料/private.pdf",
+                     "_internal/COURSE MATERIALS/private.pdf",
                      "_internal/browser-profile/private.dat", "_internal/sync-job.json",
                      "_internal/playwright/driver/package/.local-browsers/chrome.exe",
                      "_internal/MS-PLAYWRIGHT/chrome.exe"):
@@ -72,13 +73,17 @@ class PortablePackagingTests(unittest.TestCase):
             path.write_text("public user guide", encoding="utf-8")
             docs[name] = path
         target = self.root / "中文 空格" / "portable.zip"
-        packaging.write_portable_bundle(target, self.bundle, docs, "Unitflow-course-sync-0.3.1")
+        folder = "Unitflow-course-sync-test"
+        packaging.write_portable_bundle(target, self.bundle, docs, folder)
         with zipfile.ZipFile(target) as archive:
             names = archive.namelist()
             self.assertEqual([name for name in names if name.endswith("/Unitflow.exe")],
-                             ["Unitflow-course-sync-0.3.1/Unitflow.exe"])
-            self.assertTrue(all(name.startswith("Unitflow-course-sync-0.3.1/") for name in names))
-            self.assertIn("Unitflow-course-sync-0.3.1/TESTING.zh-CN.md", names)
+                             [f"{folder}/Unitflow.exe"])
+            self.assertTrue(all(name.startswith(folder + "/") for name in names))
+            self.assertIn(f"{folder}/USER_GUIDE.md", names)
+            self.assertIn(f"{folder}/TESTING.en.md", names)
+            self.assertIn(f"{folder}/CHANGELOG.en.md", names)
+            self.assertNotIn(f"{folder}/使用说明.md", names)
             self.assertFalse(any(name.endswith(".cmd") or "/.venv/" in name for name in names))
 
     def test_changed_freezer_version_is_not_silently_accepted(self):

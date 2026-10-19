@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2 — 2026-10-19
+
+- 提供英文 Windows 便携包 `Unitflow-course-sync-0.3.2-windows-portable.zip`，完整解压后双击 `Unitflow.exe`，无需安装 Python 或准备依赖。
+- 工具菜单、提示、进度、命令帮助和公开错误改为英文；学校课程名、原始附件名和课程内容保留原语言。随包加入[英文使用说明](USER_GUIDE.md)、[英文测试指南](TESTING.en.md)和[英文更新记录](CHANGELOG.en.md)。
+- 新安装默认资料目录为程序旁的 `Course Materials`；仅在 `Course Materials` 不存在时沿用已有同级 `课程资料`；两者均存在时优先英文目录。已保存任务保留准确原路径，不自动改名或搬动资料。
+- 沿用已有选课、增量下载、1–5 路并发、分类、记录、显式前台扫描和可复用模块接口。本轮没有新增学校全量下载、永久登录或密码自动填充通过的声明；实际发布产物与验收范围见[本版 Release](https://github.com/Unitflow-SUTD/sutd-study-assistant/releases/tag/course-sync-v0.3.2)。
+
 ## 0.3.1 — 2026-10-19
 
 - 增加 Windows x64 便携 ZIP：`Unitflow-course-sync-0.3.1-windows-portable.zip`，完整解压后通过 `Unitflow.exe` 启动。

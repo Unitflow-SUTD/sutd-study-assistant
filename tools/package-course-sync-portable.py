@@ -21,7 +21,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PORTABLE_DOCS = ("使用说明.md", "TESTING.zh-CN.md", "CHANGELOG.md")
+PORTABLE_DOCS = ("USER_GUIDE.md", "TESTING.en.md", "CHANGELOG.en.md")
 REQUIRED_RUNTIME = (
     "Unitflow.exe", "_internal/python312.dll", "_internal/base_library.zip",
     "_internal/playwright/driver/node.exe", "_internal/playwright/driver/package/cli.js",
@@ -31,7 +31,7 @@ FREEZER_TOOLS = {
     "altgraph": "0.17.5", "packaging": "26.3", "pefile": "2024.8.26", "pywin32-ctypes": "0.2.3",
 }
 RUNTIME_TOOLS = {"playwright": "1.64.0", "greenlet": "3.5.6", "pyee": "14.0.0", "typing_extensions": "4.16.0"}
-PRIVATE_PARTS = {".unitflow", "课程资料", "browser-profile", ".git", ".venv", ".local", ".local-browsers", "ms-playwright"}
+PRIVATE_PARTS = {".unitflow", "课程资料", "course materials", "browser-profile", ".git", ".venv", ".local", ".local-browsers", "ms-playwright"}
 PRIVATE_FILES = {"storage_state.json", "sync-job.json", "scan-runs.jsonl", ".unitflow-sync.lock"}
 
 
@@ -154,7 +154,7 @@ def build_portable(root, output):
     _check_environment()
     shared = _source_builder(root)
     sources = shared.collect_sources(root)
-    for name in ("tools/package-course-sync-portable.py", "services/backend/requirements-portable.lock"):
+    for name in (*PORTABLE_DOCS, "tools/package-course-sync-portable.py", "services/backend/requirements-portable.lock"):
         sources[name] = shared._checked_file(root, root / name)
     version = tomllib.loads((root / "services/backend/pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     scratch = root / ".local/portable-build"
@@ -191,7 +191,7 @@ def build_portable(root, output):
     published_wheel = output / wheel.name
     shutil.copyfile(wheel, published_wheel)
     manifest = output / "runtime-manifest.json"
-    manifest.write_text(json.dumps({"version": version, "distribution": "windows-x64-portable-onedir",
+    manifest.write_text(json.dumps({"version": version, "distribution": "windows-x64-portable-onedir", "language": "en",
         "python": sys.version.split()[0], "dependencies": {name: importlib.metadata.version(name)
             for name in (*RUNTIME_TOOLS, *FREEZER_TOOLS)}, "runtime_bytes": sum(path.stat().st_size for path in runtime.values()),
         "runtime_files": len(runtime), "license_files": licenses,
@@ -204,7 +204,7 @@ def build_portable(root, output):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Build a self-contained course downloader; never access school accounts")
-    parser.add_argument("--output", type=Path, default=ROOT / "dist/course-sync-v0.3.1")
+    parser.add_argument("--output", type=Path, default=ROOT / "dist/course-sync-v0.3.2")
     args = parser.parse_args(argv)
     try:
         for path in build_portable(ROOT, args.output):

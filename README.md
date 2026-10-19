@@ -4,13 +4,13 @@
 
 面向 SUTD 学生的 Windows 学习应用，先以 MTD 项目的一门 ML 课程验证需求。三大核心是：课程资料下载与自动整理；根据课程资料和个人文档提供预习、课后巩固、作业引导与考前复习；收集 Outlook、eDimension 和 PDF 中的学校信息与考试安排，整理为可核对的日程。
 
-**当前阶段：分模块实施。** [eDimension 自动扫描下载模块](services/backend/README.md) 提供 0.3.1 Windows x64 便携版：完整解压后双击 **Unitflow.exe**，无需安装 Python 或首次准备依赖；仍需本机 Edge、学校网络及本人认证。支持保存选课、增量同步、1–5 份附件同时下载（默认 4）、可选类型子目录、显式前台定期扫描及每轮记录；默认资料和私有状态均位于工具目录。使用见[使用说明](使用说明.md)，主程序接入见[快速开始](course-sync-quickstart.zh-CN.md)。这是独立下载功能的控制台入口，完整桌面界面和自动升级仍在后续范围。
+**当前阶段：分模块实施。** [eDimension 自动扫描下载模块](services/backend/README.md) 提供 **0.3.2 Windows x64 英文便携版**：完整解压后双击 **Unitflow.exe**，无需安装 Python 或首次准备依赖；仍需本机 Edge、学校网络及本人认证。支持保存选课、增量同步、1–5 份附件同时下载（默认 4）、可选类型子目录、显式前台定期扫描及每轮记录。菜单、提示和工具错误使用英文，学校课程名和原始文件名保留原语言。随包提供[英文使用说明](USER_GUIDE.md)与[英文测试指南](TESTING.en.md)，仓库保留[中文说明](使用说明.md)；主程序接入见[快速开始](course-sync-quickstart.zh-CN.md)。完整桌面界面和自动升级仍在后续范围。
 
-便携封装将运行材料放在 `_internal`，更新时保留同一根目录的 `.unitflow` 和资料。设计依据见[便携运行环境决策](docs/decisions/0004-portable-course-sync-runtime.md)，本版的实际产物和验收范围见[0.3.1 便携版验收记录](docs/technical/verification/2026-10-19-edimension-v0.3.1-portable.md)。0.3.0 的 150 项离线测试和需要外部 Python 的 starter 安装记录保留为[历史证据](docs/technical/verification/2026-10-19-team-trial-release.md)，不代表本版便携包已经完成相同范围的实测。
+便携封装将运行材料放在 `_internal`，更新时保留同一根目录的 `.unitflow` 和资料。新安装默认使用程序旁的 `Course Materials`，仅在 `Course Materials` 不存在时沿用已有同级 `课程资料`；两者均存在时优先 `Course Materials`；已保存任务继续使用原路径，不自动改名或搬动资料。设计依据见[便携运行环境决策](docs/decisions/0004-portable-course-sync-runtime.md)。
 
-本版 171 项源码测试通过；实际 EXE 已在受控无外部 Python/Node 搜索路径下完成启动、内置驱动、全新配置 Edge 空白页和离线设置验收。ZIP 约 50 MB，运行材料解压后约 137 MB；第二台干净 Windows 与学校实际下载范围仍待试用。
+[0.3.2 英文版验收](docs/technical/verification/2026-10-19-edimension-v0.3.2-english.md)记录了 176 项源码测试，以及实际英文 EXE 的全部命令帮助、菜单、受控内置驱动、全新配置 Edge 空白页和离线设置检查。ZIP 约 50 MB，解压运行材料约 137 MB。第二台干净 Windows 与学校实际下载范围仍待试用。
 
-队友试用：在 [Releases 下载团队预发布 ZIP](https://github.com/Unitflow-SUTD/sutd-study-assistant/releases)，选择 `Unitflow-course-sync-0.3.1-windows-portable.zip`，按[测试指南](TESTING.zh-CN.md)从一门课开始；不要分发已经使用过、含个人状态的工具目录。此前真实学校测试覆盖单课扫描和 3 份样本，范围见[真实验证记录](docs/technical/verification/2026-10-18-edimension-live.md)；学校全量下载及保存密码后的自动填充仍待真实验证。
+队友试用：在 [Releases 下载团队预发布 ZIP](https://github.com/Unitflow-SUTD/sutd-study-assistant/releases/tag/course-sync-v0.3.2)，选择 `Unitflow-course-sync-0.3.2-windows-portable.zip`，按[测试指南](TESTING.en.md)从一门课开始；不要分发已经使用过、含个人状态的工具目录。此前真实学校测试覆盖单课扫描和 3 份样本，范围见[真实验证记录](docs/technical/verification/2026-10-18-edimension-live.md)；学校全量下载及保存密码后的自动填充仍待真实验证。
 
 需求基线为[产品需求 v0.2](docs/requirements/README.md)和[技术设计 v0.1](docs/technical/README.md)。团队已确认主要技术方向，具体产品 P 细则与运行可行性仍需逐项对齐。
 

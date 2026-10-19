@@ -30,8 +30,8 @@ REQUIRED_FILES = (
     "services/backend/requirements.lock", "services/backend/requirements-build.lock",
     "services/backend/README.md",
 )
-OPTIONAL_FILES = ("tools/package-course-sync.py", "services/backend/examples/course_sync.py")
-BLOCKED_DIRS = {"__pycache__", "browser-profile", "cache", "state", "data", "downloads", "build", "dist", "venv", "课程资料", ".unitflow"}
+OPTIONAL_FILES = ("tools/package-course-sync.py", "services/backend/examples/course_sync.py", "USER_GUIDE.md", "TESTING.en.md", "CHANGELOG.en.md")
+BLOCKED_DIRS = {"__pycache__", "browser-profile", "cache", "state", "data", "downloads", "build", "dist", "venv", "课程资料", "course materials", ".unitflow"}
 SENSITIVE = re.compile(r"credentials?|cookies?|storage_state|password|secrets?|tokens?", re.IGNORECASE)
 
 
@@ -67,7 +67,7 @@ def collect_sources(root: Path) -> dict[str, Path]:
             child = base / name
             if child.is_symlink() or child.is_junction():
                 raise ValueError("Source directory links are not allowed")
-            if name.startswith(".") or name in BLOCKED_DIRS or name.endswith(".egg-info"):
+            if name.startswith(".") or name.casefold() in BLOCKED_DIRS or name.endswith(".egg-info"):
                 directories.remove(name)
         for name in files:
             if not name.endswith(".py"):
@@ -122,7 +122,7 @@ def verify_wheel(path: Path, version: str) -> None:
                 raise ValueError("Unsafe wheel member path")
             if name.startswith("unitflow/"):
                 if (member.suffix != ".py" or SENSITIVE.search(member.name)
-                        or any(part.startswith(".") or part in BLOCKED_DIRS for part in member.parts)):
+                        or any(part.startswith(".") or part.casefold() in BLOCKED_DIRS for part in member.parts)):
                     raise ValueError("Private or unexpected wheel member")
             elif not (name.startswith(metadata_root) and name[len(metadata_root):] in allowed_metadata):
                 raise ValueError("Unexpected wheel member")
