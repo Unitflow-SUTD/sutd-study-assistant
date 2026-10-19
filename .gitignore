@@ -16,6 +16,8 @@ auth.json
 /state/
 /storage/
 /course-materials/
+/课程资料/
+/.unitflow/
 /Class File/
 /downloads/
 /models/

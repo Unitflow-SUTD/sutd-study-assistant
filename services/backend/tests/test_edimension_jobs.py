@@ -88,7 +88,25 @@ class JobTests(unittest.TestCase):
         original.save(self.path)
         self.assertEqual(SyncJob.load(self.path), original)
         self.assertEqual(set(json.loads(self.path.read_text(encoding="utf-8"))),
-                         {"version", "courseIds", "outputDir", "intervalMinutes"})
+                         {"version", "courseIds", "outputDir", "intervalMinutes", "downloadConcurrency", "includeTypeDirectory"})
+
+    def test_version_one_loads_with_four_downloads_and_original_layout(self):
+        self.path.parent.mkdir()
+        self.path.write_text(json.dumps({"version": 1, "courseIds": ["a"],
+            "outputDir": str(self.root / "materials"), "intervalMinutes": 60}), encoding="utf-8")
+        job = SyncJob.load(self.path)
+        self.assertEqual(job.download_concurrency, 4)
+        self.assertFalse(job.include_type_directory)
+
+    def test_new_options_round_trip_and_reject_invalid_values(self):
+        job = SyncJob(("a",), self.root / "materials", download_concurrency=5, include_type_directory=True)
+        job.save(self.path)
+        self.assertEqual(SyncJob.load(self.path), job)
+        for concurrency in (0, 6, True, "4", 2.5):
+            with self.subTest(concurrency=concurrency), self.assertRaises(ValueError):
+                SyncJob(("a",), self.root / "materials", download_concurrency=concurrency)
+        with self.assertRaises(ValueError):
+            SyncJob(("a",), self.root / "materials", include_type_directory="false")
 
     def test_invalid_scope_or_interval_is_rejected(self):
         for course_ids in ((), ("",), ("   ",), ("a", "a"), ["a"], "a", ("a\nb",), (1,)):
@@ -143,6 +161,13 @@ class RunnerTests(unittest.TestCase):
     def records(self):
         path = self.settings.data_dir / "scan-runs.jsonl"
         return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+    def test_saved_download_options_reach_client(self):
+        job = SyncJob(("a",), self.root / "materials", download_concurrency=5, include_type_directory=True)
+        FakeClient.reports = [SyncReport("SUCCEEDED", ())]
+        ScanRunner(self.settings, job).run_once()
+        self.assertEqual(FakeClient.instances[0].settings.download_concurrency, 5)
+        self.assertTrue(FakeClient.instances[0].settings.include_type_directory)
 
     def test_two_rounds_use_fresh_clients_and_see_new_material(self):
         FakeClient.reports = [SyncReport("SUCCEEDED", ()), successful_file("new-file.pdf")]

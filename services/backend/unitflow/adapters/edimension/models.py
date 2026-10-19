@@ -55,6 +55,7 @@ class DownloadItem:
     destination: Path
     week: str
     item_type: str
+    previous_destination: Path | None = None
 
 
 @dataclass(frozen=True)

@@ -10,9 +10,10 @@ from dataclasses import dataclass, field
 from math import isfinite
 import os
 from pathlib import Path
+import sys
 
 
-def _default_data_dir() -> Path:
+def legacy_data_dir() -> Path:
     if os.name == "nt":
         local_app_data = os.environ.get("LOCALAPPDATA")
         root = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
@@ -21,10 +22,25 @@ def _default_data_dir() -> Path:
     return root / "Unitflow" / "edimension"
 
 
+def _default_application_dir() -> Path:
+    explicit = os.environ.get("UNITFLOW_HOME")
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    source_root = Path(__file__).resolve().parents[5]
+    if (source_root / "services" / "backend" / "pyproject.toml").is_file():
+        return source_root
+    for parent in Path(sys.executable).resolve().parents:
+        if (parent / "tools" / "start-course-sync.ps1").is_file():
+            return parent
+    # Library callers outside the starter can pass application_dir explicitly.
+    # Do not silently make storage depend on the command's working directory.
+    return Path(sys.executable).resolve().parent
+
+
 @dataclass(frozen=True)
 class Settings:
-    output_dir: Path = field(default_factory=lambda: Path.home() / "Documents" / "Unitflow" / "Courses")
-    data_dir: Path = field(default_factory=_default_data_dir)
+    output_dir: Path | None = None
+    data_dir: Path | None = None
     base_url: str = field(default="https://edimension.sutd.edu.sg", init=False)
     browser_channel: str = "msedge"
     login_timeout_s: float = 300
@@ -33,14 +49,24 @@ class Settings:
     download_retries: int = 3
     delay_min_s: float = 0.3
     delay_max_s: float = 1.0
+    application_dir: Path = field(default_factory=_default_application_dir)
+    download_concurrency: int = 4
+    include_type_directory: bool = False
 
     def __post_init__(self) -> None:
-        output_dir = Path(self.output_dir).expanduser().resolve()
-        data_dir = Path(self.data_dir).expanduser().resolve()
+        application_dir = Path(self.application_dir).expanduser().resolve()
+        output_dir = Path(self.output_dir).expanduser().resolve() if self.output_dir is not None else application_dir / "课程资料"
+        data_dir = Path(self.data_dir).expanduser().resolve() if self.data_dir is not None else application_dir / ".unitflow" / "edimension"
         if output_dir.is_relative_to(data_dir) or data_dir.is_relative_to(output_dir):
             raise ValueError("output_dir and data_dir must be separate, non-nested directories")
         object.__setattr__(self, "output_dir", output_dir)
         object.__setattr__(self, "data_dir", data_dir)
+        object.__setattr__(self, "application_dir", application_dir)
+
+        if type(self.download_concurrency) is not int or not 1 <= self.download_concurrency <= 5:
+            raise ValueError("download_concurrency must be an integer between 1 and 5")
+        if not isinstance(self.include_type_directory, bool):
+            raise ValueError("include_type_directory must be a boolean")
 
         if self.browser_channel not in {"msedge", "chromium"}:
             raise ValueError("browser_channel must be msedge or chromium")

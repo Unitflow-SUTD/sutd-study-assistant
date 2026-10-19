@@ -12,7 +12,7 @@ import sys
 import threading
 
 from .models import ConnectionState, Course, DownloadItem, Progress, SyncError, SyncReport
-from .settings import Settings
+from .settings import Settings, legacy_data_dir
 
 
 _PHASES = {
@@ -30,6 +30,7 @@ _PHASES = {
     "planned": "下载计划",
     "downloading": "下载资料",
     "storage": "保存同步记录",
+    "retry_wait": "等待学校限流解除",
     "succeeded": "同步完成",
     "partial": "部分完成",
     "failed": "同步失败",
@@ -53,6 +54,10 @@ def _parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--output", type=Path, default=argparse.SUPPRESS, help="课程文件保存目录")
     common.add_argument("--data-dir", type=Path, default=argparse.SUPPRESS, help="Unitflow 专属会话与状态目录")
+    common.add_argument("--concurrency", type=int, choices=range(1, 6), default=argparse.SUPPRESS,
+                        help="同时下载数，默认4，上限5")
+    common.add_argument("--type-directories", action=argparse.BooleanOptionalAction,
+                        default=argparse.SUPPRESS, help="启用类型子目录；默认只按课程/周或区域分类")
     common.add_argument(
         "--non-interactive", action="store_true", default=argparse.SUPPRESS,
         help="只复用已有登录；需要学校认证时退出，不弹登录页面",
@@ -75,6 +80,8 @@ def _parser() -> argparse.ArgumentParser:
     watch.add_argument("--interval-minutes", type=int, help="本次定期扫描间隔；不修改已保存设置")
     history = commands.add_parser("history", parents=[common], help="查看本地扫描摘要，不访问学校")
     history.add_argument("--limit", type=int, default=10, help="显示最近多少轮，范围1至100")
+    migrate = commands.add_parser("migrate", parents=[common], help="显式导入旧 Unitflow 的选择、记录和已登记文件，保留原件")
+    migrate.add_argument("--from-data-dir", type=Path, default=None, help="旧 Unitflow 状态目录；默认旧本机应用数据目录")
     return parser
 
 
@@ -179,7 +186,8 @@ def _configure(settings, course_ids=None, interval_minutes=60):
             course_ids = _select_courses(courses) if courses else ()
         if not course_ids:
             return None
-    job = SyncJob(tuple(course_ids), settings.output_dir, interval_minutes)
+    job = SyncJob(tuple(course_ids), settings.output_dir, interval_minutes,
+                  settings.download_concurrency, settings.include_type_directory)
     job.save(settings.data_dir / "sync-job.json")
     print(f"已保存 {len(job.course_ids)} 门课程的选择。资料目录：{job.output_dir}")
     print("设置已保存；尚未启动定期扫描。")
@@ -279,21 +287,54 @@ def _menu(settings):
         return 2
     path = settings.data_dir / "sync-job.json"
     if not path.exists():
+        previous = legacy_data_dir()
+        if previous.resolve() != settings.data_dir and any((previous / name).is_file() for name in ("sync-job.json", "manifest.json")):
+            print("检测到旧 Unitflow 记录，可导入已选课程、已登记资料和专属登录状态；原文件保留。")
+            choice = input("1 导入旧记录 / 2 重新配置（回车） / 0 退出：").strip()
+            if choice == "0":
+                return 0
+            if choice == "1":
+                _migrate(settings, previous)
+                return 0
         job = _configure(settings)
         if job is None:
             return 0
         choice = input("输入 d 立即扫描下载；直接回车仅保存选择：").strip().lower()
         return _run_job(settings, job) if choice == "d" else 0
     job = SyncJob.load(path)
-    print(f"已保存 {len(job.course_ids)} 门课程；资料目录：{job.output_dir}")
-    choice = input("1 立即同步（回车） / 2 更改选择 / 3 查看记录 / 4 定期扫描 / 0 退出：").strip()
+    print(f"已保存 {len(job.course_ids)} 门课程；资料目录：{job.output_dir}；同时下载 {job.download_concurrency} 个")
+    choice = input("1 立即同步（回车） / 2 更改课程 / 3 查看记录 / 4 定期扫描 / 5 下载设置 / 0 退出：").strip()
     if choice == "2":
-        _configure(replace(settings, output_dir=job.output_dir), interval_minutes=job.interval_minutes)
+        _configure(replace(settings, output_dir=job.output_dir, download_concurrency=job.download_concurrency,
+                           include_type_directory=job.include_type_directory), interval_minutes=job.interval_minutes)
+        return 0
+    if choice == "5":
+        output = input(f"资料目录（回车保留 {job.output_dir}）：").strip().strip('"')
+        concurrency = input(f"同时下载数 1～5（回车保留 {job.download_concurrency}）：").strip()
+        layout = input(f"类型子目录 y/n（回车保留 {'开启' if job.include_type_directory else '关闭'}）：").strip().lower()
+        if layout not in {"", "y", "n"}:
+            raise ValueError("类型子目录请输入 y 或 n。")
+        changed = replace(job, output_dir=Path(output) if output else job.output_dir,
+                          download_concurrency=int(concurrency) if concurrency else job.download_concurrency,
+                          include_type_directory=(layout == "y") if layout else job.include_type_directory)
+        # Validate private and material trees before persisting settings.
+        replace(settings, output_dir=changed.output_dir)
+        changed.save(path)
+        print("下载设置已保存，课程选择保留。")
         return 0
     if choice == "3":
         return _history(settings)
     if choice in ("", "1", "4"):
         return _run_job(settings, job, watch=choice == "4")
+    return 0
+
+
+def _migrate(settings, source):
+    from .migration import import_legacy
+
+    result = import_legacy(settings, source)
+    print(f"旧记录导入完成；复制资料 {result['files_copied']} 个，缺失文件 {result['missing_files']} 个。")
+    print("原目录和原文件均保留。请重新打开启动入口，检查设置后再同步。")
     return 0
 
 
@@ -305,6 +346,10 @@ def main(argv: list[str] | None = None) -> int:
             options["output_dir"] = args.output
         if hasattr(args, "data_dir"):
             options["data_dir"] = args.data_dir
+        if hasattr(args, "concurrency"):
+            options["download_concurrency"] = args.concurrency
+        if hasattr(args, "type_directories"):
+            options["include_type_directory"] = args.type_directories
         options["interactive"] = not getattr(args, "non_interactive", False)
         settings = Settings(**options)
         # Import after argument parsing so --help remains usable before dependencies are prepared.
@@ -319,19 +364,26 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "history":
             return _history(settings, args.limit)
+        if args.command == "migrate":
+            return _migrate(settings, args.from_data_dir or legacy_data_dir())
         if args.command in {"run", "watch"}:
             path = settings.data_dir / "sync-job.json"
             if not path.is_file():
-                print("尚未保存课程选择，请先运行 start-course-sync.cmd 的选课向导。", file=sys.stderr)
+                print("尚未保存课程选择，请先运行启动.cmd 的选课向导。", file=sys.stderr)
                 return 2
             job = SyncJob.load(path)
             if hasattr(args, "output"):
                 job = replace(job, output_dir=settings.output_dir)
+            if hasattr(args, "concurrency"):
+                job = replace(job, download_concurrency=settings.download_concurrency)
+            if hasattr(args, "type_directories"):
+                job = replace(job, include_type_directory=settings.include_type_directory)
             if args.command == "watch" and args.interval_minutes is not None:
                 job = replace(job, interval_minutes=args.interval_minutes)
             return _run_job(settings, job, watch=args.command == "watch")
         if args.command == "sync":
-            return _run_job(settings, SyncJob(tuple(dict.fromkeys(args.course_id)), settings.output_dir))
+            return _run_job(settings, SyncJob(tuple(dict.fromkeys(args.course_id)), settings.output_dir,
+                download_concurrency=settings.download_concurrency, include_type_directory=settings.include_type_directory))
 
         with SyncClient(settings, on_progress=_progress) as client:
             try:
@@ -357,7 +409,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n配置或本地文件操作失败；请检查目录、权限和可用空间。资料目录与会话目录不能相同或互相包含。", file=sys.stderr)
         return 2
     except ModuleNotFoundError:
-        print("\n运行环境尚未准备完整；请先运行仓库根目录的 setup-course-sync.cmd。", file=sys.stderr)
+        print("\n运行环境尚未准备完整；请运行根目录的启动.cmd 自动准备。", file=sys.stderr)
         return 2
     except (EOFError, KeyboardInterrupt):
         print("\n本次操作已停止。")

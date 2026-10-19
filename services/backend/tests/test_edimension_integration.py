@@ -183,11 +183,52 @@ class OfflineSyncIntegrationTests(unittest.TestCase):
         self.assertEqual(item.attachment.course_id, "course-a")
         self.assertEqual(item.week, "Week 01")
         self.assertEqual(item.item_type, "Notes")
-        self.assertEqual(item.destination.parent.parts[-2:], ("Week 01", "Notes"))
+        self.assertEqual(item.destination.parent.parts[-2:], ("Invented Alpha", "Week 01"))
         self.assertEqual(item.destination.read_bytes(), self.school.files["file-one"]["content"])
         self.assertFalse(any("/courses/course-b" in path for path in self.school.json_paths))
         self.assertEqual([request["id"] for request in self.school.downloads], ["file-one"])
         self.assertEqual(set(self.manifest().data["entries"]), {self.school.file_url("file-one")})
+
+    def legacy_layout(self, item, content=None):
+        previous = self.settings.output_dir / "Invented Alpha [legacy]" / "Week 01" / "Notes" / item.destination.name
+        previous.parent.mkdir(parents=True)
+        previous.write_bytes(content if content is not None else item.destination.read_bytes())
+        item.destination.unlink()
+        manifest = self.manifest()
+        entry = manifest.entry(item.attachment.url)
+        entry["local_path"] = str(previous)
+        entry["layout_version"] = 1
+        entry.pop("classification_source", None)
+        manifest.save()
+        return previous
+
+    def test_old_layout_is_copied_to_reclassified_path_and_conditional_request_is_retained(self):
+        first = self.scan()
+        original = first.report.items[0].item
+        previous = self.legacy_layout(original)
+        second = self.scan()
+        self.assertEqual(second.report.status, "SUCCEEDED")
+        self.assertEqual(second.report.summary, {"unchanged": 1})
+        self.assertEqual(second.report.items[0].item.destination, original.destination)
+        self.assertEqual(original.destination.read_bytes(), previous.read_bytes())
+        self.assertIsNotNone(self.school.downloads[-1]["ifNoneMatch"])
+        entry = self.manifest().entry(original.attachment.url)
+        self.assertEqual(entry["local_path"], str(original.destination))
+        self.assertEqual(entry["layout_version"], 2)
+
+    def test_old_layout_student_edits_remain_a_conflict_after_reclassification(self):
+        first = self.scan()
+        original = first.report.items[0].item
+        previous = self.legacy_layout(original, b"invented student notes")
+        self.school.files["file-one"]["content"] = b"invented remote revision"
+        second = self.scan()
+        self.assertEqual(second.report.status, "PARTIAL")
+        self.assertEqual(second.report.summary, {"conflict": 1})
+        self.assertEqual(original.destination.read_bytes(), b"invented student notes")
+        self.assertEqual(previous.read_bytes(), b"invented student notes")
+        entry = self.manifest().entry(original.attachment.url)
+        self.assertEqual(entry["sha256"], sha256(b"invented first lecture v1"))
+        self.assertEqual(Path(entry["conflict_path"]).read_bytes(), b"invented remote revision")
 
     def test_fresh_second_scan_discovers_new_attachment_and_old_file_is_unchanged(self):
         first = self.scan()

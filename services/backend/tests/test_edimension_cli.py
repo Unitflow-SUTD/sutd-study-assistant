@@ -8,6 +8,8 @@ import unittest
 from unittest.mock import patch
 
 from unitflow.adapters.edimension import cli
+from unitflow.adapters.edimension.jobs import SyncJob
+from unitflow.adapters.edimension.settings import Settings
 
 
 class SavedCommandTests(unittest.TestCase):
@@ -35,6 +37,66 @@ class SavedCommandTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 code = cli.main(["run", "--data-dir", str(self.state)])
         self.assertEqual(code, 2)
+        self.assertFalse(self.state.exists())
+
+    def test_configure_saves_five_downloads_without_authentication(self):
+        with patch("unitflow.adapters.edimension.service.SyncClient") as client:
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = cli.main(["configure", "--course-id", "fake", "--output", str(self.output),
+                    "--data-dir", str(self.state), "--concurrency", "5", "--type-directories"])
+        self.assertEqual(code, 0)
+        client.assert_not_called()
+        job = SyncJob.load(self.state / "sync-job.json")
+        self.assertEqual(job.download_concurrency, 5)
+        self.assertTrue(job.include_type_directory)
+
+    def test_menu_changes_download_options_without_reselecting_courses(self):
+        path = self.state / "sync-job.json"
+        original = SyncJob(("fake-course",), self.output)
+        original.save(path)
+        with patch("builtins.input", side_effect=["5", "", "5", ""]):
+            with patch("unitflow.adapters.edimension.service.SyncClient") as client:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(cli._menu(Settings(data_dir=self.state, output_dir=self.output)), 0)
+        client.assert_not_called()
+        job = SyncJob.load(path)
+        self.assertEqual(job.course_ids, original.course_ids)
+        self.assertEqual(job.download_concurrency, 5)
+        self.assertFalse(job.include_type_directory)
+
+    def test_run_override_does_not_modify_saved_configuration(self):
+        path = self.state / "sync-job.json"
+        original = SyncJob(("fake-course",), self.output)
+        original.save(path)
+        with patch.object(cli, "_run_job", return_value=0) as run:
+            self.assertEqual(cli.main(["run", "--data-dir", str(self.state), "--concurrency", "5"]), 0)
+        self.assertEqual(run.call_args.args[1].download_concurrency, 5)
+        self.assertEqual(SyncJob.load(path), original)
+
+    def test_migration_command_only_imports_explicit_source_without_school_request(self):
+        source = self.root / "old-state"
+        with patch("unitflow.adapters.edimension.migration.import_legacy",
+                   return_value={"files_copied": 2, "missing_files": 0}) as importer:
+            with patch("unitflow.adapters.edimension.service.SyncClient") as client:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = cli.main(["migrate", "--from-data-dir", str(source),
+                        "--data-dir", str(self.state), "--output", str(self.output)])
+        self.assertEqual(code, 0)
+        client.assert_not_called()
+        self.assertEqual(importer.call_args.args[1], source)
+
+    def test_detected_legacy_data_is_not_imported_when_user_exits(self):
+        source = self.root / "old-state"
+        source.mkdir()
+        (source / "sync-job.json").write_text("opaque test placeholder", encoding="utf-8")
+        with patch.object(cli, "legacy_data_dir", return_value=source), patch("builtins.input", return_value="0"):
+            with patch("unitflow.adapters.edimension.migration.import_legacy") as importer:
+                with patch("unitflow.adapters.edimension.service.SyncClient") as client:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        code = cli._menu(Settings(data_dir=self.state, output_dir=self.output))
+        self.assertEqual(code, 0)
+        importer.assert_not_called()
+        client.assert_not_called()
         self.assertFalse(self.state.exists())
 
     def test_history_displays_only_safe_summary(self):

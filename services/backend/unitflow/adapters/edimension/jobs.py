@@ -29,6 +29,9 @@ _CODES = frozenset({
     "LOGIN_REDIRECT", "LOGIN_TIMEOUT", "MANIFEST_UNREADABLE", "PATH_COLLISION", "REQUEST_FAILED",
     "SESSION_EXPIRED", "SOURCE_RESPONSE", "SOURCE_SCHEMA", "SOURCE_UNAVAILABLE", "UNEXPECTED_CONTENT",
     "UNEXPECTED_ORIGIN", "UNSAFE_PAGINATION", "UNSAFE_PATH", "SCAN_FAILED", "LOCAL_LOG_FAILED",
+    "MIGRATION_CONFLICT", "MIGRATION_FAILED",
+    "MIGRATION_SOURCE_CHANGED", "MIGRATION_SOURCE_MISSING", "MIGRATION_UNREGISTERED",
+    "ATTACHMENT_IDENTITY_CONFLICT", "COURSE_IDENTITY_CONFLICT", "COURSE_FOLDER_COLLISION",
 })
 _ITEM_STATES = frozenset({"downloaded", "updated", "unchanged", "baseline-established", "conflict",
                           "skipped", "failed", "cancelled", "auth-required", "unexpected-content"})
@@ -49,6 +52,8 @@ class SyncJob:
     course_ids: tuple[str, ...]
     output_dir: Path
     interval_minutes: int = 60
+    download_concurrency: int = 4
+    include_type_directory: bool = False
 
     def __post_init__(self):
         if (not isinstance(self.course_ids, tuple) or not self.course_ids
@@ -58,6 +63,10 @@ class SyncJob:
             raise ValueError("请明确选择至少一门课程，课程编号不能空白或重复。")
         if (type(self.interval_minutes) is not int or not 1 <= self.interval_minutes <= 1440):
             raise ValueError("扫描间隔必须是 1 至 1440 的整数分钟。")
+        if type(self.download_concurrency) is not int or not 1 <= self.download_concurrency <= 5:
+            raise ValueError("并发下载数必须是 1 至 5 的整数。")
+        if not isinstance(self.include_type_directory, bool):
+            raise ValueError("类型子目录设置必须是布尔值。")
         if not isinstance(self.output_dir, (str, Path)) or not str(self.output_dir).strip():
             raise ValueError("请提供资料保存目录。")
         object.__setattr__(self, "output_dir", Path(self.output_dir).expanduser().resolve())
@@ -70,8 +79,9 @@ class SyncJob:
         temporary = Path(name)
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-                json.dump({"version": 1, "courseIds": self.course_ids, "outputDir": str(self.output_dir),
-                           "intervalMinutes": self.interval_minutes}, handle, ensure_ascii=False, allow_nan=False, indent=2)
+                json.dump({"version": 2, "courseIds": self.course_ids, "outputDir": str(self.output_dir),
+                           "intervalMinutes": self.interval_minutes, "downloadConcurrency": self.download_concurrency,
+                           "includeTypeDirectory": self.include_type_directory}, handle, ensure_ascii=False, allow_nan=False, indent=2)
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(temporary, path)
@@ -82,12 +92,15 @@ class SyncJob:
     def load(cls, path: Path) -> SyncJob:
         try:
             raw = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
-            if (not isinstance(raw, dict) or set(raw) != {"version", "courseIds", "outputDir", "intervalMinutes"}
-                    or type(raw["version"]) is not int or raw["version"] != 1
+            old_keys = {"version", "courseIds", "outputDir", "intervalMinutes"}
+            if (not isinstance(raw, dict) or type(raw.get("version")) is not int
+                    or raw["version"] not in {1, 2}
+                    or set(raw) != (old_keys if raw["version"] == 1 else old_keys | {"downloadConcurrency", "includeTypeDirectory"})
                     or not isinstance(raw["courseIds"], list) or not isinstance(raw["outputDir"], str)
                     or not Path(raw["outputDir"]).is_absolute()):
                 raise ValueError
-            return cls(tuple(raw["courseIds"]), raw["outputDir"], raw["intervalMinutes"])
+            return cls(tuple(raw["courseIds"]), raw["outputDir"], raw["intervalMinutes"],
+                       raw.get("downloadConcurrency", 4), raw.get("includeTypeDirectory", False))
         except (ValueError, TypeError, UnicodeError):
             raise ValueError("同步配置无法读取，请重新选择课程和资料目录。") from None
 
@@ -118,7 +131,8 @@ class ScanRunner:
     def __init__(self, settings: Settings, job: SyncJob, on_progress: Callable[[Progress], None] | None = None):
         if not isinstance(job, SyncJob):
             raise ValueError("请先保存明确的同步课程。")
-        self.settings = replace(settings, output_dir=job.output_dir)
+        self.settings = replace(settings, output_dir=job.output_dir, download_concurrency=job.download_concurrency,
+                                include_type_directory=job.include_type_directory)
         self.job = job
         self.on_progress = on_progress
         self.log_path = self.settings.data_dir / "scan-runs.jsonl"

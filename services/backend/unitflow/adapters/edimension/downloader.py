@@ -20,7 +20,8 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -75,6 +76,22 @@ def _wait(delay: float, dl: dict) -> None:
         time.sleep(delay)
     elif event.wait(delay):
         _check_cancelled(dl)
+
+
+def _retry_after(value):
+    """Read only a delay or HTTP date, never expose raw response headers."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    try:
+        if value.isascii() and value.isdigit():
+            return float(int(value))
+        moment = parsedate_to_datetime(value)
+        if moment.tzinfo is not None:
+            return max(0.0, (moment - datetime.now(timezone.utc)).total_seconds())
+    except (ValueError, TypeError, OverflowError):
+        pass
+    return None
 
 
 def _response_prefix(response, dest: Path, dl: dict) -> bytes:
@@ -382,15 +399,24 @@ def fetch(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | None =
     """
     retries = max(1, int(dl.get("retries", 3)))
     last_info = {"status": "failed", "error_code": "download_failed", "error": "附件下载失败"}
+    gate = dl.get("_request_gate")
 
     for attempt in range(1, retries + 1):
+        retry_delay = None
         try:
             _check_cancelled(dl)
+            if gate is not None and not gate.before_attempt():
+                _check_cancelled(dl)
+                raise DownloadFailure("batch_auth_paused", "本批次正在统一核验会话", status="auth-required")
             return True, fetch_once(url, dest, headers, dl, baseline)
         except DownloadFailure as exc:
             last_info, retryable = exc.info, exc.retryable
         except urllib.error.HTTPError as exc:
             code = exc.code
+            if code == 429 and gate is not None:
+                retry_delay = min(2 ** attempt, 8) + random.random()
+                after = _retry_after((exc.headers or {}).get("Retry-After"))
+                gate.defer(after if after is not None else retry_delay)
             exc.close()
             last_info = {"status": "failed", "error_code": "http_error",
                          "http_status": code, "error": "附件服务器返回错误响应"}
@@ -407,10 +433,12 @@ def fetch(url: str, dest: Path, headers: dict, dl: dict, baseline: dict | None =
         except Exception:
             last_info = {"status": "failed", "error_code": "download_failed", "error": "附件下载失败"}
             retryable = False
+        if gate is not None and last_info.get("status") == "auth-required":
+            gate.pause_auth()
         if not retryable or attempt == retries:
             return False, last_info
         try:
-            _wait(min(2 ** attempt, 8) + random.random(), dl)
+            _wait(retry_delay if retry_delay is not None else min(2 ** attempt, 8) + random.random(), dl)
         except DownloadFailure as exc:
             return False, exc.info
     return False, last_info

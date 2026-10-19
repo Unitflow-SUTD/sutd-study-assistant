@@ -2,28 +2,26 @@
 
 from __future__ import annotations
 
-import os
-import random
-import re
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Sequence
 
-from . import classify, downloader
+from . import downloader
 from .api import UltraApi
+from .batch import run_downloads
 from .manifest import Manifest
-from .models import ConnectionState as State, DownloadItem, ItemResult, Progress, SyncError, SyncReport
+from .models import ConnectionState as State, ItemResult, Progress, SyncError, SyncReport
+from .planning import plan_downloads
 from .session import DirectoryLock, SessionManager, failure
 from .settings import Settings
-from .util import safe_name, short_hash
 
 
 class SyncClient:
     """Use within one worker and one ``with`` block; cancel() is thread-safe.
 
-    A run owns one profile. Files download sequentially so authentication pauses
-    the whole batch, rather than leaving other workers using stale cookies.
+    A run owns one profile. Bounded file workers receive exported request data;
+    authentication, manifest updates and progress remain on the owning worker.
     """
 
     def __init__(self, settings: Settings | None = None, *, on_progress: Callable[[Progress], None] | None = None):
@@ -107,41 +105,33 @@ class SyncClient:
         self._api.errors.clear()
         refs = self._api.discover([courses[cid] for cid in selected_ids])
         manifest = self._load_manifest()
-        cfg = self.settings.classification_config()
-        cfg["_week_patterns"] = [re.compile(pattern, re.IGNORECASE) for pattern in cfg["week_patterns"]]
-        reserved = {}
-        for url, entry in manifest.data["entries"].items():
-            if entry.get("output_root") == str(self.settings.output_dir) and entry.get("local_path"):
-                previous = self._checked_dest(entry["local_path"])
-                reserved[os.path.normcase(str(previous))] = url
-        planned = []
-        for ref in refs:
-            self._session.check_cancelled()
-            week = safe_name(classify.week_folder(ref.context, ref.title, ref.name, cfg), 60)
-            kind = safe_name(classify.item_type(ref.context, ref.title, ref.name, cfg, ref.hint), 35)
-            previous = manifest.entry(ref.url) or {}
-            if previous.get("output_root") == str(self.settings.output_dir) and previous.get("local_path"):
-                destination = self._checked_dest(previous["local_path"])
-                # Preserve the student's last registered classification and path.
-                week, kind = previous.get("week", week), previous.get("type", kind)
-            else:
-                course_name = re.sub(r"^\s*\d{4}\s+\w+\s+Term\s*[-–—]\s*", "", ref.course_name, flags=re.IGNORECASE)
-                folder = f"{safe_name(course_name, 65)} [{short_hash(ref.course_id, 8)}]"
-                filename = safe_name(ref.name, 100)
-                destination = self.settings.output_dir / folder / week / kind / filename
-                key = os.path.normcase(str(destination))
-                if key in reserved and reserved[key] != ref.url:
-                    name = Path(filename)
-                    destination = destination.with_name(f"{name.stem}_{short_hash(ref.url, 12)}{name.suffix}")
-                destination = self._checked_dest(destination)
-            key = os.path.normcase(str(destination))
-            if key in reserved and reserved[key] != ref.url:
-                raise failure(State.UNKNOWN, "PATH_COLLISION", "不同附件的目标路径冲突，已停止以保护已有文件。")
-            reserved[key] = ref.url
-            planned.append(DownloadItem(ref, destination, week, kind))
-        self._plan, self._selection = tuple(planned), selected_ids
-        self._notify(Progress("PLANNED", total=len(planned), message=f"已规划 {len(planned)} 个附件。"))
+        self._session.check_cancelled()
+        self._plan, self._selection = plan_downloads(refs, manifest, self.settings), selected_ids
+        self._notify(Progress("PLANNED", total=len(self._plan), message=f"已规划 {len(self._plan)} 个附件。"))
         return self._plan
+
+    def _prepare_download(self, item, manifest):
+        """Owner-only preparation; layout migration can run before baseline lookup."""
+        self._session.check_cancelled()
+        if item.previous_destination is not None:
+            from .migration import relocate_planned_file
+            relocate_planned_file(item, manifest, self.settings)
+        self._checked_dest(item.destination)
+        # Create ancestors on owner: Windows resolve can race concurrent mkdir.
+        item.destination.parent.mkdir(parents=True, exist_ok=True)
+        ref = item.attachment
+        baseline = manifest.baseline(ref.url, str(item.destination))
+        manifest.record(ref.url, course=ref.course_name, course_id=ref.course_id,
+                        content_id=ref.content_id, attachment_id=ref.attachment_id,
+                        week=item.week, type=item.item_type, filename=item.destination.name,
+                        source_name=ref.name, title=ref.title, kind=ref.kind,
+                        layout_version=2, classification_source=("manual" if baseline.get("classification_source") == "manual" else "auto"),
+                        output_root=str(self.settings.output_dir), local_path=str(item.destination), status="pending")
+        manifest.save()
+        headers = downloader.build_headers(downloader.cookie_header(self._session.context, ref.url), self.settings.base_url)
+        options = {"timeout_s": self.settings.request_timeout_s, "min_bytes": 0,
+                   "retries": self.settings.download_retries + 1}
+        return ref.url, item.destination, headers, options, baseline
 
     def sync(self, course_ids: Sequence[str]):
         self._check()
@@ -152,45 +142,29 @@ class SyncClient:
             items = self.plan(course_ids)
             errors.extend(self.discovery_errors)
             manifest = self._load_manifest()
-            dl = {"timeout_s": self.settings.request_timeout_s, "min_bytes": 0,
-                  "retries": self.settings.download_retries + 1, "_cancel_event": self._cancel_event}
+            def complete(item, ok, info):
+                ref = item.attachment
+                now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                manifest.record(ref.url, **info, checked_at=now)
+                if ok:
+                    manifest.record(ref.url, error="", error_code="", http_status=None)
+                if ok and info.get("status") in ("downloaded", "updated", "baseline-established"):
+                    manifest.record(ref.url, saved_at=now, error="", conflict_path="")
+                results.append(ItemResult(item, info["status"], dict(info)))
+                manifest.save()
+                self._notify(Progress("DOWNLOADING", len(results), len(items),
+                                      f"{info['status']}：{item.destination.name}"))
+
+            def recover():
+                self._session.check_cancelled()
+                self._notify(Progress("SESSION", len(results), len(items), "附件需要验证，正在统一检查会话。"))
+                return self._session.recover()
+
             with DirectoryLock(self.settings.output_dir):
-                for item in items:
-                    self._session.check_cancelled()
-                    self._checked_dest(item.destination)
-                    ref = item.attachment
-                    baseline = manifest.baseline(ref.url, str(item.destination))
-                    manifest.record(ref.url, course=ref.course_name, course_id=ref.course_id,
-                                    content_id=ref.content_id, attachment_id=ref.attachment_id,
-                                    week=item.week, type=item.item_type, filename=item.destination.name,
-                                    source_name=ref.name, title=ref.title, kind=ref.kind,
-                                    output_root=str(self.settings.output_dir), local_path=str(item.destination), status="pending")
-                    manifest.save()
-                    # Build cookies for the exact API path, immediately before each file.
-                    headers = downloader.build_headers(downloader.cookie_header(self._session.context, ref.url), self.settings.base_url)
-                    ok, info = downloader.fetch(ref.url, item.destination, headers, dl, baseline)
-                    if info.get("status") == "auth-required":
-                        self._notify(Progress("SESSION", len(results), len(items), "附件需要验证，正在检查会话。"))
-                        self._session.recover()
-                        headers = downloader.build_headers(downloader.cookie_header(self._session.context, ref.url), self.settings.base_url)
-                        ok, info = downloader.fetch(ref.url, item.destination, headers, dl, baseline)
-                        if info.get("status") == "auth-required":
-                            info = {**info, "status": "failed", "error_code": "attachment_access_denied",
-                                    "error": "该附件仍不可访问，请检查学校权限后重试。"}
-                    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-                    manifest.record(ref.url, **info, checked_at=now)
-                    if ok:
-                        manifest.record(ref.url, error="", error_code="", http_status=None)
-                    if ok and info.get("status") in ("downloaded", "updated", "baseline-established"):
-                        manifest.record(ref.url, saved_at=now, error="", conflict_path="")
-                    results.append(ItemResult(item, info["status"], dict(info)))
-                    manifest.save()
-                    self._notify(Progress("DOWNLOADING", len(results), len(items),
-                                          f"{info['status']}：{item.destination.name}"))
-                    if info["status"] == "cancelled":
-                        break
-                    if self._cancel_event.wait(random.uniform(self.settings.delay_min_s, self.settings.delay_max_s)):
-                        break
+                run_downloads(items, self.settings.download_concurrency, self._cancel_event,
+                              lambda item: self._prepare_download(item, manifest), complete, recover,
+                              lambda _remaining: self._notify(Progress("RETRY_WAIT", len(results), len(items),
+                                                                       "学校暂时限制请求，等待后继续。")))
             fatal_errors = any(error.get("fatal", True) for error in errors)
             failures = any(result.status in ("failed", "unexpected-content", "auth-required") for result in results)
             conflicts = any(result.status == "conflict" for result in results)
