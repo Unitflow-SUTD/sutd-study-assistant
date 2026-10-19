@@ -6,7 +6,9 @@
 
 **当前阶段：分模块实施。** [eDimension 自动扫描下载模块](services/backend/README.md) 已进入 0.3.0 团队试用版，日常只需双击根目录 **启动.cmd**，首次缺环境会引导准备。支持保存选课、增量同步、1–5 份附件同时下载（默认 4）、可选类型子目录、显式前台定期扫描及每轮记录；默认资料和私有状态均位于工具目录。使用见[使用说明](使用说明.md)，主程序接入见[快速开始](course-sync-quickstart.zh-CN.md)。此前真实学校测试覆盖单课扫描和 3 份抽样文件，范围见[真实验证记录](docs/technical/verification/2026-10-18-edimension-live.md)；本轮离线验收不扩大为学校全量验证。完整桌面应用仍在后续实施范围。
 
-本次 149 项离线测试及实际启动包安装检查通过，范围与产物散列见 [0.3.0 验收记录](docs/technical/verification/2026-10-19-edimension-v0.3.md)。
+本次 150 项离线测试及实际启动包安装检查通过，最终团队测试包、检查范围与产物散列见[预发布记录](docs/technical/verification/2026-10-19-team-trial-release.md)；此前模块证据见 [0.3.0 验收记录](docs/technical/verification/2026-10-19-edimension-v0.3.md)。
+
+队友试用：在 [Releases 下载团队预发布 ZIP](https://github.com/Unitflow-SUTD/sutd-study-assistant/releases)，按 [测试指南](TESTING.zh-CN.md) 从一门课开始；不要分发已经使用过、含个人状态的工具目录。
 
 需求基线为[产品需求 v0.2](docs/requirements/README.md)和[技术设计 v0.1](docs/technical/README.md)。团队已确认主要技术方向，具体产品 P 细则与运行可行性仍需逐项对齐。
 

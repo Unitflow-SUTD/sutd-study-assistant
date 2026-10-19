@@ -73,7 +73,7 @@
 
 ## 主程序调用与构建
 
-公共入口包括 `Settings`、`SyncClient`、`SyncJob`、`ScanRunner`、`ScanResult` 和共享值对象；示例见 [examples/course_sync.py](examples/course_sync.py)，职责与状态见 [模块说明](../../docs/technical/edimension-module.zh-CN.md)。在单个 worker 内使用同步 API，不跨线程共享 Playwright 对象。
+公共入口包括 `Settings`、`SyncClient`、`SyncJob`、`ScanRunner`、`ScanResult` 和共享值对象；示例见 [examples/course_sync.py](examples/course_sync.py)，职责与状态见[仓库中的模块说明](https://github.com/Unitflow-SUTD/sutd-study-assistant/blob/course-sync-v0.3.0/docs/technical/edimension-module.zh-CN.md)。在单个 worker 内使用同步 API，不跨线程共享 Playwright 对象。
 
 ```powershell
 # 从根目录执行；仅使用已准备好的固定构建工具，构建本身不联网
@@ -85,6 +85,6 @@
 
 `dist/` 生成 `unitflow_backend-0.3.0-py3-none-any.whl`、精简 Windows 启动 ZIP 和 `SHA256SUMS`。ZIP 根只有一个明显启动入口和使用说明；其余辅助脚本在 `tools/`。构建使用源码白名单，排除 `.unitflow`、`课程资料`、`.local`、虚拟环境、认证状态和运行数据，即使运行目录里有 `.py` 也不纳入。
 
-此前真实学校证据覆盖一门课程的 34 个附件发现、3 份样本下载和重复核对；见 [真实验证记录](../../docs/technical/verification/2026-10-18-edimension-live.md)。之后手动检查确认保存会话需要重新登录，不能据此认定精确失效期限。本轮新功能以离线验证为准，没有新增学校全量下载。
+此前真实学校证据覆盖一门课程的 34 个附件发现、3 份样本下载和重复核对；见 [真实验证记录](https://github.com/Unitflow-SUTD/sutd-study-assistant/blob/course-sync-v0.3.0/docs/technical/verification/2026-10-18-edimension-live.md)。之后手动检查确认保存会话需要重新登录，不能据此认定精确失效期限。本轮新功能以离线验证为准，没有新增学校全量下载。
 
 本模块不启动 FastAPI、Electron、RAG 或 Outlook；下载成功不表示资料已解析或可用于问答。实现参考本机 `D:/SUTD/edimension-sync` 的公开源码部分，本次未见明确许可证，不能据此声明对外分发授权；公开发布前需确认来源权利与学校规则。

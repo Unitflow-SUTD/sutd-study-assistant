@@ -6,7 +6,9 @@ A Windows study application for SUTD students, initially validating requirements
 
 **Status: modular implementation.** The standalone [eDimension scanning and download module](services/backend/README.md) is now an internal 0.3.0 trial. Open **启动.cmd** from the extracted folder; it guides first-time environment preparation. The module saves course selection, downloads incrementally with 1–5 concurrent attachments (default 4), offers optional type subfolders, and supports explicitly started foreground periodic scans and private run summaries. Downloads and private state default to the tool folder. See the [user guide](使用说明.md) and [integration quick start](course-sync-quickstart.zh-CN.md). Earlier live-school evidence covered one course and three sample files; the [verification record](docs/technical/verification/2026-10-18-edimension-live.md) distinguishes it from this iteration's offline validation. The complete desktop application remains future work.
 
-All 149 offline tests and the actual starter-package installation checks passed. Scope and artifact hashes are in the [0.3.0 verification record](docs/technical/verification/2026-10-19-edimension-v0.3.md).
+All 150 offline tests and the actual starter-package installation checks passed. Final team artifacts and scope are in the [prerelease record](docs/technical/verification/2026-10-19-team-trial-release.md); earlier module evidence remains in the [0.3.0 verification record](docs/technical/verification/2026-10-19-edimension-v0.3.md).
+
+Team testers: download the starter ZIP marked **Pre-release** from [Releases](https://github.com/Unitflow-SUTD/sutd-study-assistant/releases) and start with one course using the [test guide](TESTING.zh-CN.md). Share the original ZIP rather than a used folder containing personal state.
 
 The baseline remains [requirements v0.2](docs/requirements/README.md) and the [bilingual technical design v0.1](docs/technical/README.md). The main architecture direction is confirmed; remaining product P details and runtime feasibility still need alignment.
 

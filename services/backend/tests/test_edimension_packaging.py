@@ -5,6 +5,8 @@ import importlib.util
 import json
 import tempfile
 import os
+import posixpath
+import re
 import subprocess
 import sys
 import unittest
@@ -41,6 +43,20 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual([name for name in names if "/" not in name and name.endswith(".cmd")], ["启动.cmd"])
         self.assertIn("tools/start-course-sync.ps1", names)
         self.assertIn("使用说明.md", names)
+        self.assertIn("TESTING.zh-CN.md", names)
+        self.assertIn("CHANGELOG.md", names)
+
+    def test_bundled_user_docs_have_no_broken_relative_links(self):
+        sources = packaging.collect_sources(ROOT)
+        for name, path in sources.items():
+            if path.suffix != ".md":
+                continue
+            for target in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
+                if target.startswith(("https://", "http://", "#")):
+                    continue
+                relative = posixpath.normpath(posixpath.join(posixpath.dirname(name), target.split("#")[0]))
+                with self.subTest(document=name, link=relative):
+                    self.assertIn(relative, sources)
 
     def test_sources_exclude_runtime_even_when_below_source_tree(self):
         for name in (".local/storage_state.json", "services/backend/.venv/private.py",

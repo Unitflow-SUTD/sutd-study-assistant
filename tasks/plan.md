@@ -4,9 +4,9 @@
 
 日期：2026-10-14。任务进度统一记录在 [GitHub Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues)。
 
-## 当前实施顺序（2026-10-18）
+## 当前实施顺序（2026-10-19）
 
-用户已确认先做可独立使用的 eDimension 自动下载分类模块，再通过同一个调用入口接入 Unitflow。0.2.0 已补保存课程选择、一键扫描、显式前台周期扫描、脱敏记录和团队试用封装，85 项离线测试通过；下一步才接 FastAPI 与 Electron。见[模块说明](../docs/technical/edimension-module.zh-CN.md)和[快速开始](../course-sync-quickstart.zh-CN.md)。2026-10-18 真实学校验证覆盖此前登录与抽样下载，范围见[验证记录](../docs/technical/verification/2026-10-18-edimension-live.md)；离线测试不等同于新一轮全量学校验收，以下初始任务索引不代表全部已验收。
+用户已确认先做可独立使用的 eDimension 自动下载分类模块，再通过同一个调用入口接入 Unitflow。0.3.0 在保存课程选择、前台扫描及脱敏记录之上，补齐统一入口、项目内默认目录、4–5 路并发和旧版分类布局，150 项离线测试通过。本轮按[团队测试指南](../TESTING.zh-CN.md)准备预发布，收集安装、登录与下载反馈；之后才接 FastAPI 与 Electron。见[模块说明](../docs/technical/edimension-module.zh-CN.md)和[快速开始](../course-sync-quickstart.zh-CN.md)。2026-10-18 真实学校验证覆盖此前登录与抽样下载，范围见[验证记录](../docs/technical/verification/2026-10-18-edimension-live.md)；离线测试不等同于新一轮全量学校验收，以下初始任务索引不代表全部已验收。
 
 下方 AnythingLLM 优先、手动导入先行等顺序保留为初始规划记录，已由产品 v0.2、已接受技术决策及上述本轮顺序补充，不是当前下载模块的前置阻塞。
 
