@@ -25,7 +25,4 @@ C 表示用户或团队确认的功能意图，P 表示待审阅的建议细则�
 
 The combined documents include shared settings, recovery and cross-part rules. Individual parts are synchronised extracts. C marks confirmed intent; P marks proposed details. Acceptance scenarios are requirements, not implementation results. Review open rules at the end of each part and in Section 12 of the combined document. Preserve IDs and bilingual meaning when revising.
 
-## 历史版本 / History
-
-- [v0.1 中文 Markdown](archive/v0.1/PRD.zh-CN.md) · [English Markdown](archive/v0.1/PRD.en.md)
-- [v0.1 中文 Word](Unitflow产品需求文档_中文版_v0.1.docx) · [English Word](Unitflow_Product_Requirements_EN_v0.1.docx)
+功能索引见[能力地图](CAPABILITY-MAP.md)。当前工作树只保留 v0.2；v0.1 的 Markdown、Word 和早期方案可从 [Git 历史版本](https://github.com/Unitflow-SUTD/sutd-study-assistant/tree/course-sync-v0.3.2/docs/requirements)查看，不再重复放在当前目录。

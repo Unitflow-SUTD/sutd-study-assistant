@@ -1,8 +1,14 @@
 # 项目任务计划 / Project task plan
 
-本页保留初始方案的任务索引。当前正在审阅[完整产品需求](../docs/requirements/PRD.zh-CN.md)，资料自动下载分类和四种引导学习模式确认后，再对齐此任务清单。
+本页保留团队任务与依赖索引，进度以 GitHub Issues 为准。当前需求基线为[完整产品需求 v0.2](../docs/requirements/PRD.zh-CN.md)，实现范围以模块指南和实际验收记录为准。
 
 日期：2026-10-14。任务进度统一记录在 [GitHub Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues)。
+
+## 当前实施顺序（2026-10-21）
+
+已交付可独立使用的 eDimension 0.3.2 英文便携模块，支持保存选课、项目内目录、1–5 路并发、分类、增量下载与前台扫描。团队按[测试指南](../docs/downloader/TESTING.md)收集启动、登录和下载反馈，再通过同一模块接口接 FastAPI 与 Electron。维护和接入说明统一见[后端指南](../services/backend/README.md)，历史发布验收见[0.3.2 记录](../docs/technical/verification/2026-10-19-edimension-v0.3.2-english.md)。真实学校证据仍限于此前单课与抽样下载，见[真实验证记录](../docs/technical/verification/2026-10-18-edimension-live.md)；源码和成品离线检查不等于学校全量验收。
+
+下方任务索引保留既有 Issue 对应关系；具体实施顺序以产品 v0.2、已接受技术决策及上述模块顺序为准，不能把初始候选当作当前前置依赖。
 
 ## 当前状态
 
@@ -11,8 +17,8 @@
 ## 关键决定与依赖
 
 - 先确认一门 ML 课程的学生流程，再迁入脱敏原型。
-- 先验证 AnythingLLM API、分发和模型/embedding 组合，再承诺统一客户端安装体验。
-- 手动导入先走通完整问答流程，再连接课程同步。
+- 保留已完成的下载 SDK，接入统一客户端时复用同一后端运行环境。
+- 轻量 RAG 为主方向，AnythingLLM 仅作可选适配或对照；解析、embedding、来源与模型组合逐项验证。
 - 来源与状态跟随材料全程保存；页码无法确认时保留文档级来源并说明限制。
 - 本地聊天、插件、收费功能均不影响初版交付。
 

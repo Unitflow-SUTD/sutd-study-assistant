@@ -16,6 +16,9 @@ auth.json
 /state/
 /storage/
 /course-materials/
+/课程资料/
+/Course Materials/
+/.unitflow/
 /Class File/
 /downloads/
 /models/
@@ -43,6 +46,11 @@ coverage/
 .cache/
 .local/
 _build/
+*.egg-info/
+.unitflow-sync.lock
+browser-profile/
+.session-*.tmp
+*.part
 
 # Local editor and OS files
 .idea/
