@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted · 2026-10-19。表示用户接受封装方向，实际产物及检查范围见[本版验收记录](../technical/verification/2026-10-19-edimension-v0.3.1-portable.md)。
+Accepted · 2026-10-19；当前实现说明更新于 2026-10-21。初次便携产物见[0.3.1 固定标签验收](https://github.com/Unitflow-SUTD/sutd-study-assistant/blob/course-sync-v0.3.1/docs/technical/verification/2026-10-19-edimension-v0.3.1-portable.md)，当前英文版见[0.3.2 验收](../technical/verification/2026-10-19-edimension-v0.3.2-english.md)。
 
 ## Context
 
@@ -10,11 +10,11 @@ Accepted · 2026-10-19。表示用户接受封装方向，实际产物及检查�
 
 ## Decision
 
-0.3.1 使用 Windows x64 onedir 便携 ZIP：根目录提供 `Unitflow.exe`，`_internal` 内包含 Python 3.12、Playwright 的 Node 驱动和固定运行依赖。用户无需安装开发环境或首次安装依赖。沿用本机已有的 Edge，不重复捆绑完整浏览器；学校网络及本人认证仍是使用条件。当前 EXE 保留中文控制台菜单，完整 GUI 和自动升级另行实现。
+使用 Windows x64 onedir 便携 ZIP：根目录提供 `Unitflow.exe`，`_internal` 内包含 Python 3.12、Playwright 的 Node 驱动和固定运行依赖。用户无需安装开发环境或首次安装依赖。沿用本机已有的 Edge，不重复捆绑完整浏览器；学校网络及本人认证仍是使用条件。当前 0.3.2 使用英文控制台，完整 GUI 和自动升级另行实现。
 
-资料及私有状态继续放在程序根目录的 `课程资料` 和 `.unitflow/edimension`，与运行材料分开。保留固定的 Unitflow 专属独立 Edge 用户，由 Edge 原生管理密码，不能把“支持保存状态”当作密码自动填充已通过的证据。更新保留同一根目录的用户数据，并整套更新配套 EXE 与 `_internal`；不混用版本，不重新压缩已用目录分发。
+资料及私有状态与运行材料分开。新安装资料默认在程序旁的 `Course Materials`；仅在英文目录不存在且已有 `课程资料` 时沿用旧默认，已保存任务始终保留原路径。私有状态在 `.unitflow/edimension`。保留固定的 Unitflow 专属独立 Edge 用户，由 Edge 原生管理密码，不能把“支持保存状态”当作密码自动填充已通过的证据。更新保留同一根目录的用户数据，并整套更新配套 EXE 与 `_internal`；不混用版本，不重新压缩已用目录分发。
 
-Python 公共模块接口继续独立于便携入口；后续多个功能共用一份后端运行环境。源码 `启动.cmd` 继续服务开发者，不作为便携版的安装步骤。
+Python 公共模块接口继续独立于便携入口；后续多个功能共用一份后端运行环境。当前源码入口为 `dev.cmd`，不作为便携版安装步骤；仓库文档归并后由打包器映射到原有随包文件名。
 
 ## Alternatives
 

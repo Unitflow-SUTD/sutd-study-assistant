@@ -86,6 +86,30 @@ class PortablePackagingTests(unittest.TestCase):
             self.assertNotIn(f"{folder}/使用说明.md", names)
             self.assertFalse(any(name.endswith(".cmd") or "/.venv/" in name for name in names))
 
+    def test_canonical_repo_docs_keep_flat_portable_names_and_working_links(self):
+        docs = {
+            "USER_GUIDE.md": self.root / "docs/downloader/USER_GUIDE.md",
+            "TESTING.en.md": self.root / "docs/downloader/TESTING.md",
+            "CHANGELOG.en.md": self.root / "CHANGELOG.md",
+        }
+        content = {
+            "USER_GUIDE.md": "[Tests](TESTING.md#first-use) [Changes](../../CHANGELOG.md) [Web](https://example.com/TESTING.md)",
+            "TESTING.en.md": "[Guide](USER_GUIDE.md#first-use)",
+            "CHANGELOG.en.md": "[Guide](docs/downloader/USER_GUIDE.md)",
+        }
+        for name, path in docs.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content[name], encoding="utf-8")
+        target = self.root / "portable.zip"
+        packaging.write_portable_bundle(target, self.bundle, docs, "trial")
+        with zipfile.ZipFile(target) as archive:
+            self.assertEqual(archive.read("trial/USER_GUIDE.md").decode("utf-8"),
+                             "[Tests](TESTING.en.md#first-use) [Changes](CHANGELOG.en.md) [Web](https://example.com/TESTING.md)")
+            self.assertEqual(archive.read("trial/TESTING.en.md").decode("utf-8"), content["TESTING.en.md"])
+            self.assertEqual(archive.read("trial/CHANGELOG.en.md").decode("utf-8"), "[Guide](USER_GUIDE.md)")
+            self.assertFalse(any("docs/downloader" in name for name in archive.namelist()))
+        self.assertEqual(docs["USER_GUIDE.md"].read_text(encoding="utf-8"), content["USER_GUIDE.md"])
+
     def test_changed_freezer_version_is_not_silently_accepted(self):
         packaging.check_freezer_tools(lambda name: packaging.FREEZER_TOOLS[name])
         with self.assertRaises(RuntimeError):

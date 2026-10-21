@@ -12,6 +12,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import posixpath
+import re
 import shutil
 import struct
 import subprocess
@@ -21,7 +23,11 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PORTABLE_DOCS = ("USER_GUIDE.md", "TESTING.en.md", "CHANGELOG.en.md")
+PORTABLE_DOCS = {
+    "USER_GUIDE.md": "docs/downloader/USER_GUIDE.md",
+    "TESTING.en.md": "docs/downloader/TESTING.md",
+    "CHANGELOG.en.md": "CHANGELOG.md",
+}
 REQUIRED_RUNTIME = (
     "Unitflow.exe", "_internal/python312.dll", "_internal/base_library.zip",
     "_internal/playwright/driver/node.exe", "_internal/playwright/driver/package/cli.js",
@@ -87,7 +93,21 @@ def write_portable_bundle(path, bundle, docs, folder):
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for name, source in sorted(sources.items()):
-            archive.write(source, f"{folder}/{name}")
+            if name in PORTABLE_DOCS:
+                # Repository docs live together; portable docs retain their released flat names.
+                aliases = {relative: alias for alias, relative in PORTABLE_DOCS.items()}
+                parent = posixpath.dirname(PORTABLE_DOCS[name])
+
+                def portable_link(match):
+                    target, fragment, anchor = match[1].partition("#")
+                    relative = posixpath.normpath(posixpath.join(parent, target))
+                    replacement = aliases.get(relative)
+                    return f"]({replacement}{fragment}{anchor})" if replacement else match[0]
+
+                document = re.sub(r"\]\(([^)]+)\)", portable_link, source.read_text(encoding="utf-8"))
+                archive.writestr(f"{folder}/{name}", document.encode("utf-8"))
+            else:
+                archive.write(source, f"{folder}/{name}")
 
 
 def _source_builder(root):
@@ -154,7 +174,7 @@ def build_portable(root, output):
     _check_environment()
     shared = _source_builder(root)
     sources = shared.collect_sources(root)
-    for name in (*PORTABLE_DOCS, "tools/package-course-sync-portable.py", "services/backend/requirements-portable.lock"):
+    for name in ("tools/package-course-sync-portable.py", "services/backend/requirements-portable.lock"):
         sources[name] = shared._checked_file(root, root / name)
     version = tomllib.loads((root / "services/backend/pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     scratch = root / ".local/portable-build"
@@ -186,7 +206,7 @@ def build_portable(root, output):
     runtime = collect_runtime(bundle)
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f"Unitflow-course-sync-{version}-windows-portable.zip"
-    write_portable_bundle(archive, bundle, {name: source_stage / name for name in PORTABLE_DOCS},
+    write_portable_bundle(archive, bundle, {name: source_stage / relative for name, relative in PORTABLE_DOCS.items()},
                           f"Unitflow-course-sync-{version}")
     published_wheel = output / wheel.name
     shutil.copyfile(wheel, published_wheel)

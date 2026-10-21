@@ -2,11 +2,11 @@
 
 当前版本 **v0.1 · 2026-10-16**。依据产品需求 v0.2 和团队随后确认的技术共识编写。文档按模块组织，适合开发与导师汇报，不按开发周次划分。
 
-2026-10-18 起开始分模块实施，首部分见 [eDimension 独立下载分类模块说明](edimension-module.zh-CN.md)与[直接运行方式](../../services/backend/README.md)。下面的 v0.1 设计与 Word 文件保留原日期；当前实现及尚未验证的事项以新增模块记录为准。
+当前模块实现及调用方式统一见 [eDimension 后端指南](../../services/backend/README.md)，使用及试用步骤见[下载指南](../downloader/USER_GUIDE.md)和[测试指南](../downloader/TESTING.md)。下面的 v0.1 设计与 Word 文件保留原日期；当前实现及尚未验证的事项以模块指南和实际验收记录为准。
 
 实际检查证据：[2026-10-18 真实学校登录与抽样下载验证](verification/2026-10-18-edimension-live.md)。
 
-模块 0.2.0：[保存选课、自动扫描与团队封装验收](verification/2026-10-18-edimension-v0.2.md)，使用见[快速开始](../../course-sync-quickstart.zh-CN.md)。
+最新发布模块 0.3.2：[英文便携版验收](verification/2026-10-19-edimension-v0.3.2-english.md)。旧版封装记录可从 Git 历史和原发布标签查看，不在当前目录重复保留。
 
 已暂停自动跟进的会话实验：[失效定位、空闲时长与关闭/重启对照](verification/2026-10-18-session-duration-protocol.md)。
 

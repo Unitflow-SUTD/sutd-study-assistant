@@ -2,7 +2,7 @@
 
 Extract the complete folder and double-click **Unitflow.exe**. The English console guides you through school login, course selection and downloading. Python and the download dependencies are included: **no Python installation, setup commands or first-run dependency installation is required**. Scanning, classification and downloading do not call a language model.
 
-For your first trial, follow the [test guide](TESTING.en.md) with one course before selecting more. Version changes are in the [changelog](CHANGELOG.en.md).
+For your first trial, follow the [test guide](TESTING.md) with one course before selecting more. Version changes are in the [changelog](../../CHANGELOG.md).
 
 ## First use
 

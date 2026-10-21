@@ -11,7 +11,7 @@ assignees: ''
 
 - 包版本 / Release：
 - Windows 版本：
-- Python 版本及架构（本包需要 x64 3.12）：
+- Windows 架构（便携包需 x64，无需安装 Python）：
 - Edge 版本：
 - 首次使用 / 从旧 Unitflow 导入：
 

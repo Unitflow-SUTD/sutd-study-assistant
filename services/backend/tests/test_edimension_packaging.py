@@ -42,11 +42,19 @@ class PackagingTests(unittest.TestCase):
     def test_sources_include_new_module_and_launchers(self):
         names = packaging.collect_sources(self.root)
         self.assertIn("services/backend/unitflow/adapters/edimension/jobs.py", names)
-        self.assertEqual([name for name in names if "/" not in name and name.endswith(".cmd")], ["启动.cmd"])
+        self.assertEqual([name for name in names if "/" not in name and name.endswith(".cmd")], ["dev.cmd"])
         self.assertIn("tools/start-course-sync.ps1", names)
-        self.assertIn("使用说明.md", names)
-        self.assertIn("TESTING.zh-CN.md", names)
+        self.assertIn("docs/downloader/USER_GUIDE.md", names)
+        self.assertIn("docs/downloader/TESTING.md", names)
         self.assertIn("CHANGELOG.md", names)
+
+    def test_obsolete_document_copies_and_legacy_helpers_are_not_packaged(self):
+        for name in ("启动.cmd", "使用说明.md", "USER_GUIDE.md", "TESTING.zh-CN.md", "TESTING.en.md",
+                     "CHANGELOG.en.md", "tools/legacy/setup-course-sync.cmd", "tools/legacy/start-course-sync.cmd",
+                     "tools/legacy/run-course-sync.cmd", "tools/legacy/watch-course-sync.cmd"):
+            self.write(name, "OBSOLETE COPY")
+        names = packaging.collect_sources(self.root)
+        self.assertFalse(any("OBSOLETE COPY" in path.read_text(encoding="utf-8") for path in names.values()))
 
     def test_bundled_user_docs_have_no_broken_relative_links(self):
         sources = packaging.collect_sources(ROOT)
@@ -79,7 +87,7 @@ class PackagingTests(unittest.TestCase):
             packaging.collect_sources(self.root)
 
     def test_missing_launcher_stops_incomplete_delivery(self):
-        (self.root / "启动.cmd").unlink()
+        (self.root / "dev.cmd").unlink()
         with self.assertRaisesRegex(ValueError, "Missing"):
             packaging.collect_sources(self.root)
 
@@ -100,12 +108,12 @@ class PackagingTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "Windows entry point")
     def test_launcher_guides_missing_environment_without_login_or_pause(self):
-        for name in ("启动.cmd", "tools/start-course-sync.ps1"):
+        for name in ("dev.cmd", "tools/start-course-sync.ps1"):
             self.write(name, (ROOT / name).read_text(encoding="utf-8"))
         self.write("tools/setup-course-sync.ps1", "Write-Output 'LOCAL_SETUP_GUIDANCE'\nexit 2\n")
         result = subprocess.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
-             f"& '{self.root / '启动.cmd'}' --help; exit $LASTEXITCODE"],
+             f"& '{self.root / 'dev.cmd'}' --help; exit $LASTEXITCODE"],
             cwd=self.root.parent, capture_output=True, text=True, encoding="utf-8", timeout=15,
         )
         self.assertEqual(result.returncode, 2, (result.stdout, result.stderr))
@@ -121,7 +129,7 @@ class PackagingTests(unittest.TestCase):
 
     def test_offline_build_and_clean_install_outside_source_with_unicode_path(self):
         self.write("services/backend/pyproject.toml", (ROOT / "services/backend/pyproject.toml").read_text(encoding="utf-8"))
-        for name in ("启动.cmd", "tools/start-course-sync.ps1"):
+        for name in ("dev.cmd", "tools/start-course-sync.ps1"):
             self.write(name, (ROOT / name).read_text(encoding="utf-8"))
         self.write("services/backend/unitflow/adapters/edimension/cli.py",
                    "def main():\n    import json, os, sys\n    print('synthetic offline CLI')\n"
@@ -155,7 +163,7 @@ class PackagingTests(unittest.TestCase):
                                 check=True, capture_output=True, text=True)
         self.assertIn("synthetic offline CLI", result.stdout)
         if os.name == "nt":
-            launcher = launch_root / "启动.cmd"
+            launcher = launch_root / "dev.cmd"
             forwarded = subprocess.run(
                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
                  f"& '{launcher}' --help --output '中文 参数目录'"],
