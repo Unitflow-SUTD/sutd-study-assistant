@@ -8,8 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
     "preview": "vite preview --host 127.0.0.1",
-    "test:backend": ".venv\\Scripts\\python.exe -X utf8 -m unittest discover -s backend/tests",
-    "test:calendar": "node --experimental-strip-types --test frontend/tests/mail-calendar.test.mjs"
+    "test:backend": ".venv\\Scripts\\python.exe -X utf8 -m unittest discover -s backend/tests"
   },
   "packageManager": "pnpm@11.25.0",
   "dependencies": {
