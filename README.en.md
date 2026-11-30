@@ -62,6 +62,8 @@ The eight Wednesday sessions span seven weekly intervals. W8 is the final handov
 
 ## Documents
 
+- [User guide](docs/user-guide.md) (Chinese, with an English summary)
+- Final delivery (Chinese): [handover checklist](docs/releases/final-handover.md) · [presentation notes](docs/demo/final-presentation.md) (bilingual key points) · [demo script](docs/demo/final-script.md) · [future candidates](docs/future.md)
 - [CHANGELOG](CHANGELOG.md) and [release candidate record](docs/releases/rc.md)
 - [Architecture](docs/architecture.md) and [decision records](docs/decisions/)
 - October concept v0.1 (differs from the current implementation; for reference only): [English](docs/proposals/SUTD_Study_Assistant_Concept_and_Architecture_EN_v0.1.docx) · [Chinese](docs/proposals/SUTD学习助手项目思路与架构_中文版_v0.1.docx)

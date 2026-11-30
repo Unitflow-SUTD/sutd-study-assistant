@@ -70,6 +70,8 @@ flowchart LR
 
 ## 文档导航
 
+- [使用说明](docs/user-guide.md)
+- 最终交付：[交付清单](docs/releases/final-handover.md) · [技术汇报要点](docs/demo/final-presentation.md) · [演示脚本](docs/demo/final-script.md) · [后续候选任务](docs/future.md)
 - [更新记录 CHANGELOG](CHANGELOG.md)
 - [发布候选记录](docs/releases/rc.md)
 - [架构说明](docs/architecture.md)与[技术决策记录](docs/decisions/)
