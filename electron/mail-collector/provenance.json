@@ -1,0 +1,7 @@
+{
+  "source": "email-assistant-api/browser-extension",
+  "files": {
+    "core.js": "381188fefc376cd0df6bec46fee4e173f1a1bbd5887634e226f6899d7c434632",
+    "outlook-dom.js": "6b027c54e0e4264fb2a170b4618c9ef6adb8d2f1a000f8ea9495b568c1e75867"
+  }
+}

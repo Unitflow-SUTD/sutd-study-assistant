@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "packages": {
+    "unitflow_otp": {
+      "version": "0.2.0a4",
+      "source": "Unitflow-OTP/unitflow_otp",
+      "metadata": "Unitflow-OTP/pyproject.toml"
+    },
+    "unitflow": {
+      "version": "0.3.2",
+      "source": "Unitflow-SUTD/services/backend/unitflow",
+      "metadata": "Unitflow-SUTD/services/backend/pyproject.toml"
+    },
+    "mail_assistant": {
+      "version": "0.5.0",
+      "source": "email-assistant-api/mail_assistant",
+      "metadata": "email-assistant-api/pyproject.toml"
+    }
+  },
+  "files": [
+    {
+      "source": "Unitflow-OTP/unitflow_otp/__init__.py",
+      "destination": "unitflow_otp/__init__.py",
+      "sha256": "ee9a060ee533491ff995a4cb6be2cccba5abbd0a96b9e14cd3e659442fa8f14d"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/__main__.py",
+      "destination": "unitflow_otp/__main__.py",
+      "sha256": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/bindings.py",
+      "destination": "unitflow_otp/bindings.py",
+      "sha256": "f48dd776ab173a6f0c75cb0d5523c2799749dbdc37a89ba45937bd7e58c6a160"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/broker.py",
+      "destination": "unitflow_otp/broker.py",
+      "sha256": "c49d3de7864dfe98765fa346e62569d93edade36e0f099e4e0decb5a446a7053",
+      "patchedSha256": "41208217a914a77c2d2ee403b7ccadf369f45f8dfcde957987a69df83bbfa723"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/cli.py",
+      "destination": "unitflow_otp/cli.py",
+      "sha256": "754635820a9e09bf0d5dda1e075b2fd001158c046764ccb6f0c0881cf036b8b4"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/contracts.py",
+      "destination": "unitflow_otp/contracts.py",
+      "sha256": "3190552f4efc5d830a599df6fcda11b432488e91c329f1109fc27b62077d21e1"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/demo.py",
+      "destination": "unitflow_otp/demo.py",
+      "sha256": "4cdd5330a0f78b9b3f189baccdf02cf76654c26286603b549bd58dd8c78809c1"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/factor_selection.py",
+      "destination": "unitflow_otp/factor_selection.py",
+      "sha256": "0129439c17a52e45d22d1147b7e0dae1b2a2f19f3506ada12982f88b7811e3b2"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/password_login.py",
+      "destination": "unitflow_otp/password_login.py",
+      "sha256": "43b39a9072ccd3a417b4baacbb8dd4d5f0ef5c47ee436b490e6d2554b1dc432e"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/school.py",
+      "destination": "unitflow_otp/school.py",
+      "sha256": "b55e20c4a48646ad84605dbb022b9185581c56e0898ed42c0810d40841a8c65c"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/school_app.py",
+      "destination": "unitflow_otp/school_app.py",
+      "sha256": "71aa7eb421a5e043270e65a655bd10934c47c6a1707832cad9c0d6ed7169b819"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/school_binding.py",
+      "destination": "unitflow_otp/school_binding.py",
+      "sha256": "30a61ecb09f121c5a7bac4ac20323569b7104b27d1b8395d1ef352465ee17fa3"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/school_cli.py",
+      "destination": "unitflow_otp/school_cli.py",
+      "sha256": "7d2d63d75090bfda8fb64af1bbe405522ec237b2b4a266e48f6f79508e106daa"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/school_ui.py",
+      "destination": "unitflow_otp/school_ui.py",
+      "sha256": "3d58b14cd2552e788536b602e7a0edb1238b4dddc028eb29843a08ab23aaabbc"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/setup_import.py",
+      "destination": "unitflow_otp/setup_import.py",
+      "sha256": "04b62ee9326d59994e0aaceabbb870347b4c6cd50542d74319c9a338267ac7cc"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/setup_navigation.py",
+      "destination": "unitflow_otp/setup_navigation.py",
+      "sha256": "fba51353007adea94ce4d6ed5eeef62a3e68fbb05c5910b80151ec9689b0ed8d"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/totp.py",
+      "destination": "unitflow_otp/totp.py",
+      "sha256": "8ddde6417c9077b0e8b2c2fe28cfc49f6d8e12ba579d5b9aeb1bf52856344e8f"
+    },
+    {
+      "source": "Unitflow-OTP/unitflow_otp/vault.py",
+      "destination": "unitflow_otp/vault.py",
+      "sha256": "2fe8cdea13af9cbe19dc30fc9182d33910c5e3a744ec884a02e78c30c9e93e3a"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/__init__.py",
+      "destination": "unitflow/__init__.py",
+      "sha256": "777f85a00591b8ef42dfcb7d1e1332d2eb2c22df7ab15e147d37acd6bbf673d0"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/__init__.py",
+      "destination": "unitflow/adapters/__init__.py",
+      "sha256": "7dd9bc4ad77866729a8a943462ec4332db1d2eb31014f91d460a4a34353830e9"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/__init__.py",
+      "destination": "unitflow/adapters/edimension/__init__.py",
+      "sha256": "37a8d695f92e8d2d6a8d7688102fde454c68f95d10a39da38081c71d22b58547"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/__main__.py",
+      "destination": "unitflow/adapters/edimension/__main__.py",
+      "sha256": "34625d9103b8f2d4cc131ac7fdfefcc2c9e0bc8295eb0aad662352a7e0fb2209"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/api.py",
+      "destination": "unitflow/adapters/edimension/api.py",
+      "sha256": "3d1cd6309802552d484d5845c6f69026d9928fd0e455bd9b30cab08af926b852"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/batch.py",
+      "destination": "unitflow/adapters/edimension/batch.py",
+      "sha256": "9f8462ac708d0b9eb9ea9bb66b415dacd77313d24e2c12b2a333a163551fc025"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/classify.py",
+      "destination": "unitflow/adapters/edimension/classify.py",
+      "sha256": "234ab166055a6750017ce364d87b0b7cc4e5a42179df22d5dd6a692ec5e53de3"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/cli.py",
+      "destination": "unitflow/adapters/edimension/cli.py",
+      "sha256": "bef577852c111db48410654f21a1061e4ab616fb66237f5e9f24f27eb3023aec"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/downloader.py",
+      "destination": "unitflow/adapters/edimension/downloader.py",
+      "sha256": "d0dee8cd9f917f51bf554937e0b02a14dfdb28dce702688f55e1453d30eb9fcd"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/jobs.py",
+      "destination": "unitflow/adapters/edimension/jobs.py",
+      "sha256": "0a7cb05db8741e550583675126670d371adac9d85059e02e8444b8a9ee36ca13"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/manifest.py",
+      "destination": "unitflow/adapters/edimension/manifest.py",
+      "sha256": "3c75846ed7758a2897b5e1a5239c2d0898591dfcb7140aaae922942f8e6f9172"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/migration.py",
+      "destination": "unitflow/adapters/edimension/migration.py",
+      "sha256": "f1644a51b141cad4cf7193d8ec33be4e1502a1b36b50112bbe1fc8a9b3d1b1a0"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/models.py",
+      "destination": "unitflow/adapters/edimension/models.py",
+      "sha256": "f687c33bbd8441ac1b92425b3c58cc8b1bbe916e28d558d4b023d94d47cdc025",
+      "patchedSha256": "2e0b161db66aeb328d2e92e4e9a7ac42c4d3df339bf4a27e6c843088f646141a"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/planning.py",
+      "destination": "unitflow/adapters/edimension/planning.py",
+      "sha256": "061399c58a727b4ec0d70a67bbd9ebe5ed4faa19335b080520a104e8b4c9f905"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/portable.py",
+      "destination": "unitflow/adapters/edimension/portable.py",
+      "sha256": "3fd96c4fe6a9e39abb0bd85b72a105a753acafb3c8518e6d9af947671b33b951"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/service.py",
+      "destination": "unitflow/adapters/edimension/service.py",
+      "sha256": "d8b375a1479f5d749a132c6ab15ca659b95f34a7120042cb1e8d7d80c942fba0",
+      "patchedSha256": "1a67c298138f06efd3dd59e83fb4b2d01f4c9551ab2d91fafdc77d72cdc41088"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/session.py",
+      "destination": "unitflow/adapters/edimension/session.py",
+      "sha256": "260e0d98c8bc5a923c79fe9cfa44f52ab136018d83946f6a86e58c4310e93f4a",
+      "patchedSha256": "1591e517aab346406c0b9eac197e1e4cff13f7c12ea538e99b11240be598fc62"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/settings.py",
+      "destination": "unitflow/adapters/edimension/settings.py",
+      "sha256": "78f5d7640450eb7b451dc5df625e6ba45b040d2b7e8acb5147b3f78415169496"
+    },
+    {
+      "source": "Unitflow-SUTD/services/backend/unitflow/adapters/edimension/util.py",
+      "destination": "unitflow/adapters/edimension/util.py",
+      "sha256": "f0f790dae2670666bea31cfdb472714c60d1b21b99fe38dda864cb601ae46a19"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/__init__.py",
+      "destination": "mail_assistant/__init__.py",
+      "sha256": "8acb3e75c7916ed3bdfbf40cdd8e8655a356ff0ee3629f1b4eacedc49a91498d"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/auth.py",
+      "destination": "mail_assistant/auth.py",
+      "sha256": "1e3f0d0ef9a2fe46b713e7e053eb2d7b3085a3de2d0e802bf2c2911d1a819702"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/browser.py",
+      "destination": "mail_assistant/browser.py",
+      "sha256": "fd31f319d51b4ef931f20a1d857f2a68cf8b40e87635bb78243712a61c8895ff"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/config.py",
+      "destination": "mail_assistant/config.py",
+      "sha256": "e8565dfb88a89053d040b588337e9d33658c364a6bc5d7f44b71890d71971919"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/demo.py",
+      "destination": "mail_assistant/demo.py",
+      "sha256": "b2ae46f9d9cfb348b0c90187872f74225c72500cd82a55dada30e4041b34e2da"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/extractor.py",
+      "destination": "mail_assistant/extractor.py",
+      "sha256": "95fd6e3fbd69027f72d1e062b15494d71506c819f58de513dfb1f63d28173bf3"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/mail.py",
+      "destination": "mail_assistant/mail.py",
+      "sha256": "dcd293803d0b7820ae21eeb7143b14b034e644e220e81c0c3b5fc9fe56fb28ce"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/models.py",
+      "destination": "mail_assistant/models.py",
+      "sha256": "48d64498cdcdb961797469fc83971fab993073893e9552aeb42eed03eca0a696"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/providers.py",
+      "destination": "mail_assistant/providers.py",
+      "sha256": "0f397f1f7ec384e0f3f17ddff39eadd81c28a0f4ca7707d02ab3c5d7ef3d3e40"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/reconcile.py",
+      "destination": "mail_assistant/reconcile.py",
+      "sha256": "4c5915130fd9d3b409ad02a991e0a1e19de4a1ce43a08ed7487baeba4770015d"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/service.py",
+      "destination": "mail_assistant/service.py",
+      "sha256": "73a662aa9ca657a509cfd31b507cd056749146c1239306d46bc15e61f059ce80"
+    },
+    {
+      "source": "email-assistant-api/mail_assistant/storage.py",
+      "destination": "mail_assistant/storage.py",
+      "sha256": "a8a401263284c3b443999426ec40f5e71f4150bcb021d85d6bcc07abfe04b260"
+    }
+  ]
+}
