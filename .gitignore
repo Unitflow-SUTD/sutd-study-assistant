@@ -28,6 +28,8 @@ auth.json
 *.log
 *.gguf
 *.safetensors
+*.onnx
+/assets/embeddings/tokenizer.json
 
 # Dependencies and build products
 node_modules/
