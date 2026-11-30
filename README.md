@@ -2,16 +2,19 @@
 
 [English](README.en.md) · [每周目标](https://github.com/Unitflow-SUTD/sutd-study-assistant/milestones) · [任务列表](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) · [协作入门](CONTRIBUTING.md) · [架构概念](docs/architecture.md)
 
-面向 SUTD 学生的 Windows 学习客户端，先服务 MTD 项目的一门 ML 课程。学生同步或导入课程材料后，可以提出问题、查看有出处的回答并打开原文。
+面向 SUTD 学生的 Windows 学习应用，先以 MTD 项目的一门 ML 课程验证需求。三大核心是：课程资料下载与自动整理；根据课程资料和个人文档提供预习、课后巩固、作业引导与考前复习；收集 Outlook、eDimension 和 PDF 中的学校信息与考试安排，整理为可核对的日程。
 
-**当前阶段：方案与项目管理初始化。软件尚未在本仓库实现。** 技术选型与排期将在导师反馈和第一周可行性验证后更新。
+**当前阶段：产品需求 v0.2 与详细技术设计 v0.1 审阅。软件尚未在本仓库实现。** 请阅读[需求文档](docs/requirements/README.md)和[中英文技术文档](docs/technical/README.md)。团队已确认主要技术方向，具体产品 P 细则、运行可行性及既有任务排期仍需逐项对齐。
 
 ## 第一版交付
 
 - Windows 独立客户端，统一完成课程选择、材料导入、问答与来源查看。
-- 复用 AnythingLLM 开源核心，通过本地服务提供检索增强问答（RAG）；集成与打包方式先做验证。
+- Electron 与 React TypeScript 客户端，Python FastAPI 本机后端，SQLite 保存业务记录；前后端通过受限 IPC 与本机 HTTP 接口协作。
+- 用现成解析、embedding 和检索组件搭建轻量 RAG，逐点按需生成并缓存学习内容；AnythingLLM 保留为可选适配器或对照。
 - 用户自行配置模型 API，DeepSeek 为默认候选；本地聊天模型为后续可选能力。
 - 复用已有 eDimension 同步原型，保留手动导入作为可交付路径。
+- 学校信息来源包括 Outlook、eDimension 与 PDF brief；采用候选核对、内置日历及 ICS 导出。Outlook 授权待学校验证，受限时允许临时导入。
+- 以只安装 Unitflow 为目标，允许首次准备检索模型；关闭窗口留托盘，明确退出停止后台。实际 Windows 分发和通知行为待验证。
 - 材料证据不足时明确提示；通用解释需要单独标注。
 - 交付可安装软件、演示、架构说明与实际评估记录。
 
@@ -52,6 +55,10 @@ flowchart LR
 
 ## 文档导航
 
+- [完整产品需求 中英文 Word 与 Markdown](docs/requirements/README.md)
+- [详细技术文档 中英文 Word 与 Markdown](docs/technical/README.md)
+- [技术决策记录](docs/decisions/README.md)
+- [产品功能地图](CAPABILITY-MAP.md)
 - [中文版完整初稿](docs/proposals/SUTD学习助手项目思路与架构_中文版_v0.1.docx)
 - [English concept and architecture](docs/proposals/SUTD_Study_Assistant_Concept_and_Architecture_EN_v0.1.docx)
 - [导师会议模板](docs/meetings/template.md)
@@ -61,8 +68,8 @@ flowchart LR
 
 ## 数据边界
 
-仓库只保存代码、配置示例和可分享的文档。课程课件、学生作业、登录 Cookie、浏览器配置、模型权重、向量库和真实 API 密钥保存在各自电脑的私有目录。已有原型将在脱敏审查后逐步迁入。
+仓库只保存代码、配置示例和可分享的文档。课程课件、学生作业、真实邮件和日历记录、登录 Cookie、浏览器配置、模型权重、向量库和真实 API 密钥保存在各自电脑的私有目录。已有原型将在脱敏审查后逐步迁入。
 
 ## 当前待确认
 
-AnythingLLM 核心的独立分发方式、Windows 安装体验、云端 API 与本地 embedding 的组合，以及导师对评价指标的要求。所有指标目前都是候选目标，不能作为实测成绩引用。
+Windows 单安装体验、SUTD 的 Outlook 接入政策、解析和跨语言检索效果、模型调用成本及导师的评价标准。技术共识与待验证事项见技术文档；所有指标目前都是候选目标，不能作为实测成绩引用。

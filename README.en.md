@@ -2,16 +2,19 @@
 
 [中文](README.md) · [Milestones](https://github.com/Unitflow-SUTD/sutd-study-assistant/milestones) · [Issues](https://github.com/Unitflow-SUTD/sutd-study-assistant/issues) · [Roadmap](docs/roadmap.md) · [Contribution guide](CONTRIBUTING.md)
 
-A Windows study client for SUTD students, starting with one ML course in the MTD programme. Students sync or import course materials, ask questions, inspect supporting citations, and open the original source.
+A Windows study application for SUTD students, initially validating requirements with one ML course in the MTD programme. Its three core capabilities are course downloading and organisation; guided preparation, post-class review, homework support and exam revision using course and personal materials; and collection of campus information and exam arrangements from Outlook, eDimension and PDFs for a verifiable calendar.
 
-**Status: concept and project-management setup. This repository does not yet contain the application.** The architecture and schedule remain subject to mentor feedback and feasibility work.
+**Status: requirements v0.2 and detailed technical design v0.1 under review. This repository does not yet contain the application.** See the [requirements](docs/requirements/README.md) and [bilingual technical design](docs/technical/README.md). The main architecture direction is confirmed; remaining product P details, runtime feasibility and existing task plans still need alignment.
 
 ## Initial delivery
 
 - A standalone Windows client covering course selection, import, question answering and source access.
-- Reuse the AnythingLLM open-source core through a local service for retrieval-augmented generation (RAG). Validate integration and packaging first.
+- Use Electron with React/TypeScript, a local Python FastAPI backend and SQLite. Separate the layers through restricted IPC and local HTTP contracts.
+- Assemble lightweight RAG from parsing, embedding and retrieval components. Generate and cache lessons on demand; keep AnythingLLM as an optional adapter or comparison.
 - Bring-your-own model API, with DeepSeek as the initial candidate. Local chat models are optional later work.
 - Reuse the existing eDimension sync prototype; retain manual import as a delivery path.
+- Campus sources include Outlook, eDimension and PDF briefs. Review extracted candidates into an internal calendar and export ICS. School consent for Outlook remains unverified; temporary imports are an accepted fallback.
+- Target a single Unitflow installer with initial retrieval-model preparation. Closing the window retains tray operation; explicit exit stops background work. Windows distribution and notification behaviour remain unverified.
 - Explicitly identify missing course evidence and label any general explanation separately.
 - Deliver an installable product, demonstration, architecture explanation and measured evaluation records.
 
@@ -36,9 +39,13 @@ The eight Wednesday sessions span seven weekly intervals. W8 is the final handov
 
 ## Documents
 
+- [Complete product requirements in Word and Markdown](docs/requirements/README.md)
+- [Detailed technical design in Word and Markdown](docs/technical/README.md)
+- [Architecture decision records](docs/decisions/README.md)
+- [Product capability map](CAPABILITY-MAP.md)
 - [English concept and architecture v0.1](docs/proposals/SUTD_Study_Assistant_Concept_and_Architecture_EN_v0.1.docx)
 - [Chinese concept and architecture v0.1](docs/proposals/SUTD学习助手项目思路与架构_中文版_v0.1.docx)
 - [Weekly report template](docs/weekly/template.md)
 - [Mentor meeting template](docs/meetings/template.md)
 
-Keep course files, student submissions, authentication state, API keys, model weights and vector databases outside Git. Import prototype code incrementally after reviewing it for credentials and local data. Evaluation thresholds are proposed targets, not measured results.
+Keep course files, student submissions, actual emails and calendar records, authentication state, API keys, model weights and vector databases outside Git. Import prototype code incrementally after reviewing it for credentials and local data. Evaluation thresholds are proposed targets, not measured results.
